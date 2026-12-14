@@ -5,6 +5,7 @@
 //  - Progress, preferences and the GitHub token stay in this browser only.
 
 import { normalizeDeck, sameDeck } from './format.js';
+import { cleanState, isDue } from './srs.js';
 
 const files = import.meta.glob('/decks/*.json', { eager: true, import: 'default' });
 // Ids come from the address bar too, so look them up only as own keys:
@@ -78,6 +79,9 @@ export function removeDeck(id, { pushed = false } = {}) {
   const p = progress();
   delete p[id];
   write('wengu.progress', p);
+  const r = srsAll();
+  delete r[id];
+  write('wengu.srs', r);
 }
 
 /** Cards of a deck as one flat list, each with its topic index. */
@@ -101,13 +105,58 @@ export function setLearned(id, zh, on) {
   write('wengu.progress', p);
 }
 
-const PREF_DEFAULTS = { slow: false, py: true, en: true, pics: true, front: 'zh', skip: false, auto: true };
+// Spaced repetition, by deck id → { Chinese of a card → its state (see srs.js) }.
+const srsAll = () => {
+  const r = read('wengu.srs', {});
+  return r && typeof r === 'object' && !Array.isArray(r) ? r : {};
+};
+/** The review state of each card of a deck that has been graded at least once. */
+export function srsOf(id) {
+  const m = own(srsAll(), id);
+  const out = new Map();
+  if (m && typeof m === 'object') for (const [zh, st] of Object.entries(m)) { const c = cleanState(st); if (c) out.set(zh, c); }
+  return out;
+}
+export function setSrs(id, zh, state) {
+  if (!validId(id)) return;
+  const all = srsAll();
+  const m = own(all, id);
+  all[id] = { ...(m && typeof m === 'object' ? m : {}), [zh]: state };
+  write('wengu.srs', all);
+}
+
+// New cards started today, by deck, so each deck brings in only so many a day.
+export const dayKey = (t = Date.now()) => { const d = new Date(t); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+export function newToday(id) {
+  const d = read('wengu.newday', {});
+  const n = d && d.day === dayKey() && d.n && typeof d.n === 'object' ? own(d.n, id) : 0;
+  return Number.isFinite(n) ? n : 0;
+}
+export function countNew(id) {
+  if (!validId(id)) return;
+  const d = read('wengu.newday', {});
+  const n = d && d.day === dayKey() && d.n && typeof d.n === 'object' ? d.n : {};
+  write('wengu.newday', { day: dayKey(), n: { ...n, [id]: (Number.isFinite(own(n, id)) ? own(n, id) : 0) + 1 } });
+}
+
+/** What a review of this deck holds now: cards due, and new cards still allowed today. */
+export function reviewCounts(deck, now = Date.now()) {
+  const st = srsOf(deck.id);
+  const cards = cardsOf(deck);
+  const due = cards.filter((c) => isDue(st.get(c.zh), now)).length;
+  const unseen = cards.filter((c) => !st.has(c.zh)).length;
+  return { due, fresh: Math.min(unseen, Math.max(0, prefs.newPerDay - newToday(deck.id))), unseen };
+}
+
+const PREF_DEFAULTS = { slow: false, py: true, en: true, pics: true, front: 'zh', skip: false, auto: true, study: 'review', newPerDay: 10 };
 const savedPrefs = read('wengu.prefs', {});
 export const prefs = { ...PREF_DEFAULTS };
 for (const k of Object.keys(PREF_DEFAULTS)) {
   if (savedPrefs && typeof savedPrefs[k] === typeof PREF_DEFAULTS[k]) prefs[k] = savedPrefs[k];
 }
 if (!['zh', 'en', 'ear', 'pic'].includes(prefs.front)) prefs.front = 'zh';
+if (!['review', 'practise'].includes(prefs.study)) prefs.study = 'review';
+if (!Number.isInteger(prefs.newPerDay) || prefs.newPerDay < 0 || prefs.newPerDay > 100) prefs.newPerDay = PREF_DEFAULTS.newPerDay;
 export const savePrefs = () => write('wengu.prefs', prefs);
 
 export const github = () => read('wengu.github', {});

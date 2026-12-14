@@ -1,16 +1,19 @@
-// One deck: the word list, and flashcards (Chinese → English, English → Chinese, listening, picture → Chinese).
+// One deck: the word list, and flashcards (Chinese → English, English → Chinese, listening, picture → Chinese),
+// either as a spaced-repetition review (srs.js) or as free practice rounds.
 
 import { $, $$, ICON, esc, plural, shuffle, toast } from '../util.js';
-import { cardsOf, deckStatus, getDeck, learned as learnedOf, prefs, putDeck, savePrefs, setLearned } from '../store.js';
+import { cardsOf, countNew, deckStatus, getDeck, learned as learnedOf, newToday, prefs, putDeck, reviewCounts, savePrefs, setLearned, setSrs, srsOf } from '../store.js';
+import { AGAIN, DAY, EASY, GOOD, HARD, SOON, dayStart, isDue, preview, schedule } from '../srs.js';
 import { noVoice, onVoices, speak, stopSpeech } from '../speech.js';
 import { playRecording, recSupported, recordingKey, saved, startRecording, stopRecording } from '../recorder.js';
 import { canSync, pushDeck } from '../sync.js';
 import { dropLocal, hasPic, keepLocal, picHTML } from '../pics.js';
 import { pickPicture } from '../picker.js';
 
-export function deckView(id, mode) {
+export function deckView(id, mode, review) {
   let deck = getDeck(id);
   if (!deck) return missing();
+  if (review && prefs.study !== 'review') { prefs.study = 'review'; savePrefs(); }
   let cards = cardsOf(deck);
   let cat = 'all';
   let root;
@@ -30,10 +33,31 @@ export function deckView(id, mode) {
   let rev = false;
   let built = false;
 
+  // Review
+  let srs = srsOf(id);
+  let extraNew = 0;
+  const reviewing = () => prefs.study === 'review';
+
   const recKey = (c) => `${id}/${c.zh}`;
   const visible = () => cards.map((c, i) => [c, i]).filter(([c]) => cat === 'all' || c.topic === cat);
   const isLong = (c) => [...c.zh].length > 6;
   const picCards = () => visible().filter(([c]) => hasPic(c));
+  function reviewPlan(now = Date.now()) {
+    const vis = visible().map(([, i]) => i);
+    const due = vis.filter((i) => isDue(srs.get(cards[i].zh), now));
+    const allow = Math.max(0, prefs.newPerDay + extraNew - newToday(id));
+    const unseen = vis.filter((i) => !srs.has(cards[i].zh));
+    return { due, fresh: unseen.slice(0, allow), unseen };
+  }
+  /** "Next review tomorrow: 12 cards", from the cards put away for later. */
+  function upcoming(now = Date.now()) {
+    const times = visible().map(([c]) => srs.get(c.zh)).filter((s) => s && !isDue(s, now)).map((s) => s.due);
+    if (!times.length) return '';
+    const first = Math.min(...times);
+    const n = times.filter((t) => t === first).length;
+    const d = Math.round((first - dayStart(now)) / DAY);
+    return `Next review ${d <= 1 ? 'tomorrow' : `in ${d} days`}: ${plural(n, 'card')}.`;
+  }
 
   const recHTML = (c) => {
     if (!recSupported) return '';
@@ -52,6 +76,11 @@ export function deckView(id, mode) {
   function cardHTML(c, i) {
     const done = learned.has(c.zh);
     return `<article class="card${done ? ' done' : ''}" id="c${i}">${prefs.pics ? picHTML(c) : ''}${c.note ? `<p class="src">${esc(c.note)}</p>` : ''}${wordHTML(c, i)}${exHTML(c, i)}<div class="foot"><button class="mark" data-mark="${i}" aria-pressed="${done}">${ICON.check}${done ? 'Learned' : 'Mark as learned'}</button><span class="tools"><button class="mic" data-pic="${i}" aria-label="${c.pic ? 'Change the picture' : 'Add a picture'}" title="${c.pic ? 'Change the picture' : 'Add a picture'}">${ICON.pic}</button>${recHTML(c)}</span></div></article>`;
+  }
+
+  function dueHTML() {
+    const { due, fresh } = reviewCounts(deck);
+    return due + fresh ? `<span class="duew"> · <a class="due" href="#/d/${encodeURIComponent(id)}/review">${due + fresh} to review</a></span>` : '';
   }
 
   function statusHTML() {
@@ -89,7 +118,7 @@ export function deckView(id, mode) {
     <button class="chip" data-cat="all" aria-pressed="${cat === 'all'}">All <span class="cn">${cards.length}</span></button>
     ${deck.topics.map((t, ti) => `<button class="chip" data-cat="${ti}" aria-pressed="${cat === ti}">${esc(t.name)} <span class="cn">${t.cards.length}</span></button>`).join('')}
   </nav>
-  <div class="count"><span class="meter" aria-hidden="true"><i data-pct="${cards.length ? Math.round((n / cards.length) * 100) : 0}"></i></span><span class="n">${n} of ${cards.length} learned</span>${statusHTML()}<a class="edit" href="#/edit/${encodeURIComponent(id)}">Edit deck</a></div>
+  <div class="count"><span class="meter" aria-hidden="true"><i data-pct="${cards.length ? Math.round((n / cards.length) * 100) : 0}"></i></span><span class="n">${n} of ${cards.length} learned</span>${dueHTML()}${statusHTML()}<a class="edit" href="#/edit/${encodeURIComponent(id)}">Edit deck</a></div>
 </div>
 ${cv ? flashShell() : `<main class="wrap list">
   ${deck.about ? `<p class="about">${esc(deck.about)}</p>` : ''}
@@ -127,14 +156,31 @@ ${cv ? flashShell() : `<main class="wrap list">
 
   // ——— Flashcards ———
   function build(only) {
+    if (!only && reviewing()) {
+      srs = srsOf(id);
+      const { due, fresh } = reviewPlan();
+      // Cards being learned come first, in the order they fell due; then the rest, mixed; then new cards in deck order.
+      const learning = due.filter((i) => srs.get(cards[i].zh).ivl < 1).sort((a, b) => srs.get(cards[a].zh).due - srs.get(cards[b].zh).due);
+      order = [...learning, ...shuffle(due.filter((i) => !learning.includes(i))), ...fresh];
+      pos = 0; got = 0; total = order.length; tricky = new Set(); rev = false; built = true;
+      return;
+    }
     let idx = only ? [...only] : (prefs.front === 'pic' ? picCards() : visible()).map(([, i]) => i);
     if (!only && prefs.skip) idx = idx.filter((i) => !learned.has(cards[i].zh));
     order = shuffle(idx);
     pos = 0; got = 0; total = order.length; tricky = new Set(); rev = false; built = true;
   }
 
-  const flashShell = () => `
+  const flashShell = () => {
+    const { due, fresh } = reviewPlan();
+    const k = due.length + fresh.length;
+    return `
 <section class="wrap fc" aria-label="Flashcards">
+  <div class="seg2 study" role="group" aria-label="How to study">
+    <button data-study="review" aria-pressed="${reviewing()}">Review${k ? ` <span class="cn">${k}</span>` : ''}</button>
+    <button data-study="practise" aria-pressed="${!reviewing()}">Practise</button>
+  </div>
+  <p class="smode">${reviewing() ? 'Cards come back just before you would forget them. A few minutes a day is enough.' : 'Free rounds through every card. They don\'t change your review schedule.'}</p>
   <div class="fcbar">
     <div class="seg2" role="group" aria-label="Card front">
       <button data-front="zh" aria-pressed="${prefs.front === 'zh'}" aria-label="Chinese to English"><span class="long">Chinese → English</span><span class="short">中 → EN</span></button>
@@ -143,18 +189,19 @@ ${cv ? flashShell() : `<main class="wrap list">
       <button data-front="pic" aria-pressed="${prefs.front === 'pic'}" aria-label="Picture to Chinese"><span class="long">Picture → Chinese</span><span class="short">图 → 中</span></button>
     </div>
     <div class="opts">
-      <button class="vt" data-act="skip" aria-pressed="${prefs.skip}">Skip learned</button>
+      ${reviewing() ? '' : `<button class="vt" data-act="skip" aria-pressed="${prefs.skip}">Skip learned</button>`}
       <button class="vt" data-act="auto" aria-pressed="${prefs.auto}">Auto-play</button>
       <button class="vt" data-act="slow" aria-pressed="${prefs.slow}">Slow voice</button>
-      <button class="vt plain" data-act="reshuffle">${ICON.shuffle} Reshuffle</button>
+      ${reviewing() ? '' : `<button class="vt plain" data-act="reshuffle">${ICON.shuffle} Reshuffle</button>`}
     </div>
   </div>
   <p class="prog" id="prog"></p>
   <div class="pbar"><i id="pfill"></i></div>
   <div id="stage"></div>
-  <p class="keys">Keys: Space to flip · 1 or ← Again · 2 or → Got it</p>
+  <p class="keys">${reviewing() ? 'Keys: Space to flip · 1 Again · 2 Hard · 3 Good · 4 Easy · ← Again · → Good' : 'Keys: Space to flip · 1 or ← Again · 2 or → Got it'}</p>
   <p class="swipe">Tap the card to flip it · then swipe right if you got it, left to see it again</p>
 </section>`;
+  };
 
   function frontHTML(c, i) {
     if (prefs.front === 'pic' && hasPic(c)) return `${picHTML(c, { credit: false })}<p class="tap">What is this in Chinese? Say it, then check.</p>`;
@@ -167,6 +214,7 @@ ${cv ? flashShell() : `<main class="wrap list">
     const stage = $('#stage', root);
     if (!stage) return;
     if (!built) build();
+    if (reviewing()) return renderReview(stage);
     const left = order.length - pos;
     $('#prog', root).textContent = !total ? '' : pos < order.length ? `${got} of ${total} got it · ${plural(left, 'card')} to go` : 'Round complete';
     $('#pfill', root).style.width = total ? `${(got / total) * 100}%` : '0';
@@ -184,6 +232,63 @@ ${cv ? flashShell() : `<main class="wrap list">
     const i = order[pos];
     const c = cards[i];
     stage.innerHTML = `<div class="flash${rev ? ' rev' : ''}" id="flash"${rev ? '' : ' tabindex="0" role="button" aria-label="Show the answer"'}><p class="ftop">${esc(deck.topics[c.topic].name)}</p>${rev ? `<div class="ans">${prefs.front === 'pic' ? picHTML(c) : ''}${c.note ? `<p class="src">${esc(c.note)}</p>` : ''}${wordHTML(c, i, true)}${exHTML(c, i)}${prefs.pics && prefs.front !== 'pic' ? picHTML(c) : ''}${recSupported ? `<div class="foot">${recHTML(c)}<span class="tap">Record yourself and compare</span></div>` : ''}</div>` : `<div class="front">${frontHTML(c, i)}</div>`}</div>${rev ? `<div class="judge"><button class="again" data-act="again">Again</button><button class="got" data-act="got">Got it</button></div>` : '<div class="judge one"><button class="got" data-act="flip">Show answer</button></div>'}`;
+  }
+
+  const GRADES = [['Again', AGAIN, 'again'], ['Hard', HARD, 'hard'], ['Good', GOOD, 'got'], ['Easy', EASY, 'easy']];
+
+  function renderReview(stage) {
+    const left = order.length - pos;
+    $('#prog', root).textContent = left ? `${plural(left, 'card')} to go${pos ? ` · ${pos} done` : ''}` : '';
+    $('#pfill', root).style.width = order.length ? `${(pos / order.length) * 100}%` : '0';
+    if (!left) {
+      const { unseen } = reviewPlan();
+      const next = upcoming();
+      const more = unseen.length ? `<button class="got" data-act="more-new">Learn ${plural(Math.min(unseen.length, prefs.newPerDay || 10), 'new card')}</button>` : '';
+      stage.innerHTML = pos
+        ? `<div class="endbox"><p class="ebig" aria-hidden="true">🎉</p><p class="et">Done for now</p><p>You reviewed ${plural(pos, 'card')}${tricky.size ? `, and went over ${tricky.size} again until ${tricky.size === 1 ? 'it' : 'they'} stuck` : ''}. ${next}</p><div class="endb">${more}<button class="again" data-study="practise">Practise freely</button></div></div>`
+        : `<div class="endbox"><p class="ebig" aria-hidden="true">🍵</p><p class="et">Nothing to review</p><p>${next || 'You have no cards waiting.'} ${unseen.length ? `${plural(unseen.length, 'card')} you haven't started yet.` : ''}</p><div class="endb">${more}<button class="again" data-study="practise">Practise freely</button></div></div>`;
+      return;
+    }
+    const i = order[pos];
+    const c = cards[i];
+    const st = srs.get(c.zh);
+    const tag = !st ? '<span class="stag new">New</span>' : st.ivl < 1 ? '<span class="stag">Learning</span>' : '';
+    const waits = preview(st);
+    stage.innerHTML = `<div class="flash${rev ? ' rev' : ''}" id="flash"${rev ? '' : ' tabindex="0" role="button" aria-label="Show the answer"'}><div class="fhead"><p class="ftop">${esc(deck.topics[c.topic].name)}</p>${tag}</div>${rev ? `<div class="ans">${prefs.front === 'pic' ? picHTML(c) : ''}${c.note ? `<p class="src">${esc(c.note)}</p>` : ''}${wordHTML(c, i, true)}${exHTML(c, i)}${prefs.pics && prefs.front !== 'pic' ? picHTML(c) : ''}${recSupported ? `<div class="foot">${recHTML(c)}<span class="tap">Record yourself and compare</span></div>` : ''}</div>` : `<div class="front">${frontHTML(c, i)}</div>`}</div>${rev
+      ? `<div class="judge four">${GRADES.map(([name, g, cls], k) => `<button class="${cls}" data-grade="${g}" aria-label="${name}, see it again in ${waits[k]}"><b>${name}</b><small>${waits[k]}</small></button>`).join('')}</div>`
+      : '<div class="judge one"><button class="got" data-act="flip">Show answer</button></div>'}`;
+  }
+
+  /** Keep "12 to review" in the header and on the Review button current during a session. */
+  function refreshDue() {
+    const { due, fresh } = reviewCounts(deck);
+    const a = $('.count .due', root);
+    if (a) { if (due + fresh) a.textContent = `${due + fresh} to review`; else a.closest('.duew').remove(); }
+    const p = reviewPlan();
+    const cn = $('[data-study="review"] .cn', root);
+    if (cn) { const k = p.due.length + p.fresh.length; if (k) cn.textContent = k; else cn.remove(); }
+  }
+
+  function grade(g) {
+    if (!rev || pos >= order.length) return;
+    const i = order[pos];
+    const c = cards[i];
+    const before = srs.get(c.zh);
+    if (!before) countNew(id);
+    const now = Date.now();
+    const st = schedule(before, g, now);
+    srs.set(c.zh, st);
+    setSrs(id, c.zh, st);
+    if (g >= GOOD) {
+      if (!tricky.has(i) && !learned.has(c.zh)) { learned.add(c.zh); setLearned(id, c.zh, true); updateCount(); }
+    } else tricky.add(i);
+    // Still being learned: it comes back a few cards later in this session.
+    refreshDue();
+    if (st.due - now <= SOON) order.splice(Math.min(pos + (g === AGAIN ? 3 : 6), order.length), 0, i);
+    pos++; rev = false;
+    stopSpeech();
+    stopRecording();
+    showCard();
   }
 
   function showCard() {
@@ -264,7 +369,7 @@ ${cv ? flashShell() : `<main class="wrap list">
     const done = moved && Math.abs(dx) > 70;
     resetDrag();
     if (moved) swipedAt = Date.now(); // the click that follows a swipe must not flip the next card
-    if (done) { navigator.vibrate?.(12); next(dx > 0); }
+    if (done) { navigator.vibrate?.(12); if (reviewing()) grade(dx > 0 ? GOOD : AGAIN); else next(dx > 0); }
   }
 
   async function choosePicture(i) {
@@ -341,6 +446,13 @@ ${cv ? flashShell() : `<main class="wrap list">
         return;
       }
       if (b.dataset.front) { prefs.front = b.dataset.front; savePrefs(); build(); render(); showCard(); return; }
+      if (b.dataset.grade) { grade(+b.dataset.grade); return; }
+      if (b.dataset.study) {
+        prefs.study = b.dataset.study; savePrefs();
+        if (mode !== 'cards') { location.hash = `#/d/${encodeURIComponent(id)}/cards`; return; }
+        build(); render(); showCard();
+        return;
+      }
       switch (b.dataset.act) {
         case 'say-title': stopAll(); speak(deck.title, b); return;
         case 'list': case 'cards':
@@ -359,6 +471,7 @@ ${cv ? flashShell() : `<main class="wrap list">
         case 'auto': prefs.auto = !prefs.auto; savePrefs(); b.setAttribute('aria-pressed', prefs.auto); return;
         case 'reshuffle': build(); showCard(); return;
         case 'tricky': build(tricky); showCard(); return;
+        case 'more-new': extraNew += prefs.newPerDay || 10; build(); render(); showCard(); return;
         case 'flip': flip(); return;
         case 'again': next(false); return;
         case 'got': next(true); return;
@@ -380,6 +493,11 @@ ${cv ? flashShell() : `<main class="wrap list">
       const onBtn = e.target.tagName === 'BUTTON';
       if ((k === ' ' || k === 'Enter') && !onBtn && !rev && pos < order.length) { e.preventDefault(); flip(); return; }
       if (!rev) return;
+      if (reviewing()) {
+        const g = { 1: AGAIN, 2: HARD, 3: GOOD, 4: EASY, ArrowLeft: AGAIN, ArrowRight: GOOD }[k];
+        if (g) grade(g);
+        return;
+      }
       if (k === '1' || k === 'ArrowLeft') next(false);
       else if (k === '2' || k === 'ArrowRight') next(true);
     },

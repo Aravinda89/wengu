@@ -4,7 +4,8 @@
 
 - **Word list:** every word with pinyin, its meaning and an example sentence. Play buttons speak it in Chinese, at normal or slow speed.
 - **Pictures:** each card can have a photo or an emoji. Tap the picture button on a card to search free-licence photos on Wikimedia Commons and Openverse, or take your own; the photographer is credited on the card.
-- **Flashcards:** Chinese → English, English → Chinese, listening, or picture → Chinese. Tap *Again* or *Got it*; cards you miss come back a few cards later.
+- **Review:** spaced repetition, as in Anki. Each day brings the cards that are due plus a few new ones. Grade each card *Again*, *Hard*, *Good* or *Easy*, and it comes back just before you would forget it: in a minute, a day, a week, months.
+- **Flashcards:** Chinese → English, English → Chinese, listening, or picture → Chinese. *Practise* runs free rounds through every card: tap *Again* or *Got it*, and cards you miss come back a few cards later.
 - **Record yourself:** say the word and play it back next to the voice. Recordings stay on your device.
 - **New decks:** paste the words you learned and tap *Fill in pinyin*, or type tone numbers (`huo3guo1` → `huǒguō`). Then *Save to GitHub*, and the site rebuilds with your deck in about a minute.
 

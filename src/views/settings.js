@@ -1,7 +1,7 @@
 // Settings: the GitHub repo and token used by "Save to GitHub".
 
 import { $, esc, toast } from '../util.js';
-import { github, saveGithub } from '../store.js';
+import { github, prefs, saveGithub, savePrefs } from '../store.js';
 import { checkAccess, checkSettings, detectRepo, isClassicToken } from '../github.js';
 import { noVoice, ttsSupported } from '../speech.js';
 import { recSupported } from '../recorder.js';
@@ -57,14 +57,26 @@ export function settingsView() {
     <p class="fine">The token is kept only in this browser and is sent only to GitHub. Because it can change only this one repo, a leaked token could not touch anything else, and you can revoke it on GitHub at any time.</p>
   </section>
   <section>
+    <h2>Review</h2>
+    <p>Each review brings in a few cards you haven't started yet, on top of the ones that are due. Fewer new cards a day keeps reviews short later on.</p>
+    <div class="fields">
+      <label>New cards a day, per deck<input id="newPerDay" type="number" inputmode="numeric" min="0" max="100" step="1" value="${prefs.newPerDay}"></label>
+    </div>
+  </section>
+  <section>
     <h2>This device</h2>
     <ul class="plain">
       <li><b>Voice:</b> ${voice}</li>
       <li><b>Recording yourself:</b> ${recSupported ? 'Works here. Recordings stay on this device.' : 'Not supported in this browser.'}</li>
-      <li><b>Progress</b> (learned words) is saved in this browser.</li>
+      <li><b>Progress</b> (learned words and when each card is due for review) is saved in this browser.</li>
     </ul>
   </section>
 </main>`;
+    },
+    input(e) {
+      if (e.target.id !== 'newPerDay') return;
+      const n = Math.round(Number(e.target.value));
+      if (Number.isFinite(n) && n >= 0 && n <= 100) { prefs.newPerDay = n; savePrefs(); }
     },
     async click(b) {
       if (b.dataset.act === 'forget') {

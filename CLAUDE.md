@@ -11,7 +11,7 @@ A personal Chinese flashcard site. The user learns from any source in Chinese (a
 ## Where data lives
 - **Decks:** `decks/<id>.json`, one file per deck, bundled at build time with `import.meta.glob` (`src/store.js`). The file name is the deck id.
 - **Decks made in the app:** kept in localStorage (`wengu.local`) until they reach the repo; "Save to GitHub" commits `decks/<id>.json` through the GitHub contents API with the user's fine-grained token (`src/github.js`, `src/sync.js`). Pictures added in the app are kept in localStorage (`wengu.pic.<id>`, the card says `local:<id>`) and uploaded to `public/pics/<deck>/` just before the deck file. The local copy is dropped once the rebuilt site carries the same content.
-- **Browser only:** progress (`wengu.progress`, learned cards by their Chinese), preferences (`wengu.prefs`), the GitHub token (`wengu.github`), editor drafts (`wengu.draft.*`), and voice recordings (IndexedDB `wengu`).
+- **Browser only:** progress (`wengu.progress`, learned cards by their Chinese), the review schedule (`wengu.srs`, deck id → card Chinese → state, and `wengu.newday`, new cards started today per deck), preferences (`wengu.prefs`), the GitHub token (`wengu.github`), editor drafts (`wengu.draft.*`), and voice recordings (IndexedDB `wengu`).
 
 ## Deck format
 ```json
@@ -40,7 +40,7 @@ A personal Chinese flashcard site. The user learns from any source in Chinese (a
 ```
 - Only `id`, `title` and each card's `zh` are required. `ex`, `note`, `pic` and `credit` are optional.
 - `pic` is an emoji (`"🍲"`) or a picture file in `public/pics/<deck>/` (served at `pics/<deck>/…`). A file picture needs `credit`: `author · licence · source page link`. The card shows it in small print, with the link.
-- Keep a card's `zh` unique within a deck: progress and recordings are keyed by it.
+- Keep a card's `zh` unique within a deck: progress, the review schedule and recordings are keyed by it.
 
 ## Adding a deck for the user ("through me")
 When the user gives a subject and a list of words:
@@ -60,8 +60,15 @@ One card per line; fields split by `|`, tab, or commas (a comma between two Chin
 - **Token:** fine-grained, one repo, Contents only. Kept in localStorage, never written back into the page, sent only to `api.github.com`.
 - **Frames:** the app refuses to run inside another site's frame.
 
+## Spaced repetition
+- `src/srs.js`, pure and tested: a simple SM-2 as in Anki. A card's state is `{ due, ivl, ease, reps, lapses }`; grades are 1 Again, 2 Hard, 3 Good, 4 Easy.
+- A new or forgotten card is learning (`ivl` 0): Again → 1 min, Hard → 6 min, Good → 1 day, Easy → 4 days. A graduated card grows by its ease (2.5 to start, never below 1.3), with Hard < Good < Easy always, credit for days it waited late, and ±5% spread on longer intervals. Again on a graduated card lowers its ease and sends it back to learning.
+- Graduated cards fall due at local midnight, so a day's reviews can be done any time that day.
+- **Flashcards** has two ways to study (`prefs.study`): **Review** (due cards, then up to `prefs.newPerDay` new cards a day per deck, set in Settings; a card due again within 20 minutes comes back in the same session) and **Practise** (free rounds; they don't touch the schedule). `#/d/<id>/review` opens Review.
+- Home tiles and the deck header show how many cards are waiting (`reviewCounts` in `store.js`). One schedule per card, shared by all four card fronts.
+
 ## Mobile
-- Touch first: flashcards flip on tap and take a swipe (right = Got it, left = Again) once revealed; Again / Got it stick to the bottom on phones.
+- Touch first: flashcards flip on tap and take a swipe once revealed (right = Got it / Good, left = Again); the grade buttons stick to the bottom on phones.
 - Installable: `public/manifest.webmanifest` with `icon-192.png`, `icon-512.png` and `apple-touch-icon.png` (gold KaiTi 温 on red).
 
 ## Working agreements

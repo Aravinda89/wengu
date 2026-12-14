@@ -15,7 +15,7 @@ const decode = (s) => { try { return decodeURIComponent(s); } catch { return '';
 function route() {
   view?.leave?.();
   const [a, b, c] = location.hash.replace(/^#\/?/, '').split('/').map(decode);
-  if (a === 'd' && b) view = deckView(b, c === 'cards' ? 'cards' : 'list');
+  if (a === 'd' && b) view = deckView(b, c === 'cards' || c === 'review' ? 'cards' : 'list', c === 'review');
   else if (a === 'new') view = editorView(null);
   else if (a === 'edit' && b) view = editorView(b);
   else if (a === 'settings') view = settingsView();

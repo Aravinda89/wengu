@@ -1,7 +1,7 @@
 // The shelf of decks.
 
 import { ICON, esc, plural } from '../util.js';
-import { allDecks, cardsOf, deckStatus, learned } from '../store.js';
+import { allDecks, cardsOf, deckStatus, learned, reviewCounts } from '../store.js';
 import { picSrc } from '../pics.js';
 
 // Up to three of a deck's pictures, as a small collage on its tile.
@@ -22,14 +22,16 @@ export function homeView() {
         const s = deckStatus(d.id);
         const badge = s === 'device' ? '<span class="pill">Only on this device</span>' : s === 'pending' ? '<span class="pill">Rebuilding…</span>' : '';
         const href = `#/d/${encodeURIComponent(d.id)}`;
+        const { due, fresh } = reviewCounts(d);
+        const k = due + fresh;
         return `<article class="tile">
   ${coverHTML(d, cards)}
   <div class="tbody">
     ${d.source ? `<p class="tsrc">${esc(d.source)}</p>` : ''}
     <h2 class="tt"><a href="${href}" lang="zh-CN">${esc(d.title)}</a></h2>
     ${d.english ? `<p class="ten">${esc(d.english)}</p>` : ''}
-    <div class="tprog"><div class="pbar"><i data-pct="${cards.length ? Math.round((n / cards.length) * 100) : 0}"></i></div><span>${n} / ${plural(cards.length, 'card')} learned</span>${badge}</div>
-    <div class="tacts"><a class="tbtn" href="${href}">${ICON.list} Word list</a><a class="tbtn pri" href="${href}/cards">${ICON.cards} Flashcards</a></div>
+    <div class="tprog"><div class="pbar"><i data-pct="${cards.length ? Math.round((n / cards.length) * 100) : 0}"></i></div><span>${n} / ${plural(cards.length, 'card')} learned${due ? ` · <b class="duen">${due} due today</b>` : ''}</span>${badge}</div>
+    <div class="tacts"><a class="tbtn" href="${href}">${ICON.list} Word list</a>${k ? `<a class="tbtn pri" href="${href}/review">${ICON.cards} Review <span class="cn">${k}</span></a>` : `<a class="tbtn pri" href="${href}/cards">${ICON.cards} Flashcards</a>`}</div>
   </div>
 </article>`;
       });

@@ -154,6 +154,22 @@ h2 { font-size: 21px; line-height: 1.25; margin: 26px 0 4px; color: var(--ink); 
 .swipe { display: none; }
 @media (hover: none) { .keys { display: none; } .swipe { display: block; } }
 .short { display: none; }
+
+/* ——— Review (spaced repetition) ——— */
+.study { max-width: 760px; margin: 0 auto 6px; }
+.study button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.study .cn { background: var(--gold); color: #2a1a00; font-weight: 700; }
+.smode { text-align: center; color: var(--mut); font-size: 13.5px; margin: 0 auto 12px; max-width: 60ch; }
+.fhead { display: flex; align-items: center; gap: 8px; }
+.stag { font-size: 12px; font-weight: 700; color: var(--redi); background: var(--tint); border-radius: 999px; padding: 1px 10px; }
+.stag.new { color: #2a1a00; background: var(--gold); }
+.judge.four { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.judge.four button { display: grid; place-content: center; gap: 0; padding: 6px 4px; line-height: 1.25; font-size: 16px; }
+.judge.four small { font-size: 12.5px; font-weight: 400; opacity: .85; }
+.judge .hard { background: var(--card); color: var(--ink); border: 1.5px solid var(--line); }
+.judge .easy { background: var(--gold); color: #2a1a00; }
+.count .due, .duen { color: var(--redi); font-weight: 700; }
+.tbtn .cn { background: rgba(255, 255, 255, .25); color: #fff; font-weight: 700; }
 .endbox { max-width: 640px; margin: 14px auto 0; background: var(--card); border: 1.5px solid var(--line); border-radius: 26px; padding: 30px 22px; text-align: center; display: grid; gap: 10px; box-shadow: var(--shadow); animation: rise .3s ease; }
 .ebig { font-size: 48px; line-height: 1; }
 .et { font-size: 28px; font-weight: 700; color: var(--redi); }
@@ -275,6 +291,7 @@ footer { padding-bottom: max(32px, env(safe-area-inset-bottom)); }
   .seg2 button { flex: 1; padding: 0 6px; }
   .long { display: none; }
   .short { display: inline; }
+  .smode { display: none; }
   .opts { width: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .opts::-webkit-scrollbar { display: none; }
   .opts .vt { flex: none; }
