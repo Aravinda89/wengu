@@ -328,7 +328,7 @@ ${cv ? flashShell() : `<main class="wrap list">
         : `<p class="exs" lang="zh-CN">${esc(ex.before)}${gap}${esc(ex.after)}</p>${done ? '' : `<p class="tap">${c.ex.en ? esc(c.ex.en) : 'Pick the missing word.'}</p>`}`;
       body += choices();
     } else if (ex.type === 'tones') {
-      body = `<div class="front"><p class="fw" lang="zh-CN">${esc(c.zh)}</p>${c.en ? `<p class="en">${esc(c.en)}</p>` : ''}<p class="tap">Which pinyin is right?</p></div>${choices()}`;
+      body = `<div class="front"><div class="tword"><p class="fw" lang="zh-CN">${esc(c.zh)}</p>${noVoice() ? '' : `<button class="play" data-say="${i}:w" aria-label="Play ${esc(c.zh)}" title="Listen">${ICON.play}</button>`}</div>${c.en ? `<p class="en">${esc(c.en)}</p>` : ''}<p class="tap">${noVoice() ? 'Which pinyin is right?' : 'Listen, then pick the right pinyin.'}</p></div>${choices()}`;
     } else {
       body = `${c.ex.en ? `<p class="exen">${esc(c.ex.en)}</p>` : ''}<div class="wline${done ? (ok ? ' ok' : ' no') : ''}" lang="zh-CN" aria-label="Your sentence">${placed.map((t, k) => `<button class="wt" data-untile="${k}"${done ? ' aria-disabled="true"' : ''}>${esc(ex.tiles[t])}</button>`).join('')}${done ? esc(ex.end) : ''}</div><div class="wtiles" lang="zh-CN">${ex.tiles.map((t, k) => (placed.includes(k) ? '' : `<button class="wt" data-tile="${k}">${esc(t)}</button>`)).join('')}</div>${done ? '' : '<p class="tap">Tap the words in order. Tap a placed word to send it back.</p>'}`;
     }
@@ -402,6 +402,7 @@ ${cv ? flashShell() : `<main class="wrap list">
     renderFlash();
     if (onExercise()) {
       if (prefs.auto && cur?.ex?.type === 'listen' && !cur.done) speak(cards[order[pos]].ex.zh, $('.exq .big', root));
+      if (prefs.auto && cur?.ex?.type === 'tones' && !cur.done) speak(cards[order[pos]].zh, $('.exq .tword .play', root));
       return;
     }
     if (prefs.auto && prefs.front === 'ear' && !rev && pos < order.length) speak(cards[order[pos]].zh, $('#flash .big', root));
