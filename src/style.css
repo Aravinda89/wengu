@@ -169,6 +169,8 @@ h2 { font-size: 21px; line-height: 1.25; margin: 26px 0 4px; color: var(--ink); 
 .judge .hard { background: var(--card); color: var(--ink); border: 1.5px solid var(--line); }
 .judge .easy { background: var(--gold); color: #2a1a00; }
 .count .due, .duen { color: var(--redi); font-weight: 700; }
+.syncst { font-weight: 600; margin-top: 10px; }
+.syncst.err { color: var(--redi); }
 
 /* ——— Exercises ——— */
 .dtypes { display: flex; gap: 8px; width: 100%; scrollbar-width: none; }

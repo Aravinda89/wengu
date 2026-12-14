@@ -2,10 +2,12 @@
 //  - Decks in the repo (decks/*.json) are bundled into the site when it is built.
 //  - Decks made or edited in the app are kept in this browser until they reach the
 //    repo and the site has rebuilt; then the local copy is dropped.
-//  - Progress, preferences and the GitHub token stay in this browser only.
+//  - Progress, preferences and the GitHub token stay in this browser, unless
+//    progress sync is on: then progress also goes to the "progress" branch (cloud.js).
 
 import { normalizeDeck, sameDeck } from './format.js';
 import { cleanState, isDue } from './srs.js';
+import { cleanDoc } from './merge.js';
 
 const files = import.meta.glob('/decks/*.json', { eager: true, import: 'default' });
 // Ids come from the address bar too, so look them up only as own keys:
@@ -37,6 +39,11 @@ for (const [id, entry] of Object.entries(stored && typeof stored === 'object' ? 
 }
 write('wengu.local', local);
 const saveLocal = () => write('wengu.local', local);
+
+// Told whenever progress changes, so it can be synced.
+const listeners = new Set();
+export const onProgress = (f) => listeners.add(f);
+const changed = () => listeners.forEach((f) => f());
 
 export function allDecks() {
   const ids = new Set([...Object.keys(BUILTIN), ...Object.keys(local)]);
@@ -82,6 +89,9 @@ export function removeDeck(id, { pushed = false } = {}) {
   const r = srsAll();
   delete r[id];
   write('wengu.srs', r);
+  const mk = marksAll();
+  delete mk[id];
+  write('wengu.marks', mk);
 }
 
 /** Cards of a deck as one flat list, each with its topic index. */
@@ -103,7 +113,17 @@ export function setLearned(id, zh, on) {
   if (on) list.add(zh); else list.delete(zh);
   p[id] = [...list];
   write('wengu.progress', p);
+  // When each word was last marked or unmarked, so the latest change wins between devices.
+  const mk = marksAll();
+  const m = own(mk, id);
+  mk[id] = { ...(m && typeof m === 'object' ? m : {}), [zh]: Date.now() };
+  write('wengu.marks', mk);
+  changed();
 }
+const marksAll = () => {
+  const m = read('wengu.marks', {});
+  return m && typeof m === 'object' && !Array.isArray(m) ? m : {};
+};
 
 // Spaced repetition, by deck id → { Chinese of a card → its state (see srs.js) }.
 const srsAll = () => {
@@ -121,8 +141,9 @@ export function setSrs(id, zh, state) {
   if (!validId(id)) return;
   const all = srsAll();
   const m = own(all, id);
-  all[id] = { ...(m && typeof m === 'object' ? m : {}), [zh]: state };
+  all[id] = { ...(m && typeof m === 'object' ? m : {}), [zh]: { ...state, at: Date.now() } };
   write('wengu.srs', all);
+  changed();
 }
 
 // New cards started today, by deck, so each deck brings in only so many a day.
@@ -137,6 +158,38 @@ export function countNew(id) {
   const d = read('wengu.newday', {});
   const n = d && d.day === dayKey() && d.n && typeof d.n === 'object' ? d.n : {};
   write('wengu.newday', { day: dayKey(), n: { ...n, [id]: (Number.isFinite(own(n, id)) ? own(n, id) : 0) + 1 } });
+  changed();
+}
+
+/** All progress on this device as one document (the format is in merge.js). */
+export function exportProgress() {
+  const p = progress(), r = srsAll(), mk = marksAll();
+  const decks = {};
+  for (const id of new Set([...Object.keys(p), ...Object.keys(r), ...Object.keys(mk)])) {
+    const on = new Set(learned(id));
+    const marks = own(mk, id) && typeof own(mk, id) === 'object' ? own(mk, id) : {};
+    const l = {};
+    for (const zh of new Set([...on, ...Object.keys(marks)])) l[zh] = [on.has(zh) ? 1 : 0, Number.isFinite(marks[zh]) ? marks[zh] : 0];
+    decks[id] = { learned: l, srs: own(r, id) };
+  }
+  return cleanDoc({ decks, newday: read('wengu.newday', {}) });
+}
+
+/** Replace this device's progress with a document (already merged with it). */
+export function importProgress(raw) {
+  const doc = cleanDoc(raw);
+  const p = {}, r = {}, mk = {};
+  for (const [id, d] of Object.entries(doc.decks)) {
+    const on = Object.keys(d.learned).filter((zh) => d.learned[zh][0]);
+    if (on.length) p[id] = on;
+    const marks = Object.fromEntries(Object.entries(d.learned).filter(([, e]) => e[1]).map(([zh, e]) => [zh, e[1]]));
+    if (Object.keys(marks).length) mk[id] = marks;
+    if (Object.keys(d.srs).length) r[id] = d.srs;
+  }
+  write('wengu.progress', p);
+  write('wengu.srs', r);
+  write('wengu.marks', mk);
+  if (doc.newday.day) write('wengu.newday', doc.newday);
 }
 
 /** What a review of this deck holds now: cards due, and new cards still allowed today. */
@@ -162,3 +215,7 @@ export const savePrefs = () => write('wengu.prefs', prefs);
 
 export const github = () => read('wengu.github', {});
 export const saveGithub = (cfg) => write('wengu.github', cfg);
+
+// Progress sync on this device: { on, last (time of the last sync), error }.
+export const cloud = () => { const c = read('wengu.cloud', {}); return c && typeof c === 'object' ? c : {}; };
+export const saveCloud = (c) => write('wengu.cloud', { ...cloud(), ...c });

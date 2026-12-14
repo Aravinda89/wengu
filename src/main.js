@@ -5,6 +5,7 @@ import { homeView } from './views/home.js';
 import { deckView } from './views/deck.js';
 import { editorView } from './views/editor.js';
 import { settingsView } from './views/settings.js';
+import { startSync } from './cloud.js';
 
 // Routes: #/ · #/d/<id> · #/d/<id>/cards · #/new · #/edit/<id> · #/settings
 const app = $('#app');
@@ -46,5 +47,16 @@ if (window.top !== window.self) {
   const a = Object.assign(document.createElement('a'), { href: location.href, target: '_blank', rel: 'noopener', textContent: 'Open 温故' });
   app.querySelector('main').append(a);
 } else {
-  loadSaved().finally(route);
+  loadSaved().finally(() => {
+    route();
+    // Progress from another device: redraw the deck list or word list, keeping the scroll.
+    // A flashcard round or an edit in progress is left alone; it reads the new progress when it next starts.
+    startSync(() => {
+      const [a, , c] = location.hash.replace(/^#\/?/, '').split('/');
+      if (a && !(a === 'd' && !c)) return;
+      const y = scrollY;
+      route();
+      scrollTo(0, y);
+    });
+  });
 }

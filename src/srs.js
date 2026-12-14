@@ -44,6 +44,8 @@ export function cleanState(s) {
     ease: num(s.ease, 1.3, 5, 2.5),
     reps: Math.round(num(s.reps, 0, 1e6, 0)),
     lapses: Math.round(num(s.lapses, 0, 1e6, 0)),
+    // When it was last graded, for syncing between devices (see merge.js).
+    ...(Number.isFinite(s.at) && s.at > 0 ? { at: s.at } : {}),
   };
 }
 

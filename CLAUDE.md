@@ -11,7 +11,7 @@ A personal Chinese flashcard site. The user learns from any source in Chinese (a
 ## Where data lives
 - **Decks:** `decks/<id>.json`, one file per deck, bundled at build time with `import.meta.glob` (`src/store.js`). The file name is the deck id.
 - **Decks made in the app:** kept in localStorage (`wengu.local`) until they reach the repo; "Save to GitHub" commits `decks/<id>.json` through the GitHub contents API with the user's fine-grained token (`src/github.js`, `src/sync.js`). Pictures added in the app are kept in localStorage (`wengu.pic.<id>`, the card says `local:<id>`) and uploaded to `public/pics/<deck>/` just before the deck file. The local copy is dropped once the rebuilt site carries the same content.
-- **Browser only:** progress (`wengu.progress`, learned cards by their Chinese), the review schedule (`wengu.srs`, deck id → card Chinese → state, and `wengu.newday`, new cards started today per deck), preferences (`wengu.prefs`), the GitHub token (`wengu.github`), editor drafts (`wengu.draft.*`), and voice recordings (IndexedDB `wengu`).
+- **Browser only:** progress (`wengu.progress`, learned cards by their Chinese; `wengu.marks`, when each was last marked or unmarked), the review schedule (`wengu.srs`, deck id → card Chinese → state with `at`, when it was last graded, and `wengu.newday`, new cards started today per deck), preferences (`wengu.prefs`), the GitHub token (`wengu.github`), editor drafts (`wengu.draft.*`), and voice recordings (IndexedDB `wengu`). Progress is the exception when sync is on (below).
 
 ## Deck format
 ```json
@@ -66,6 +66,14 @@ One card per line; fields split by `|`, tab, or commas (a comma between two Chin
 - Graduated cards fall due at local midnight, so a day's reviews can be done any time that day.
 - **Flashcards** has two ways to study (`prefs.study`): **Review** (due cards, then up to `prefs.newPerDay` new cards a day per deck, set in Settings; a card due again within 20 minutes comes back in the same session) and **Practise** (free rounds; they don't touch the schedule). `#/d/<id>/review` opens Review.
 - Home tiles and the deck header show how many cards are waiting (`reviewCounts` in `store.js`). One schedule per card, shared by all four card fronts.
+
+## Progress sync
+- Opt-in per device in Settings ("Sync this device", `wengu.cloud` = `{on, last, error}`), using the same token as Save to GitHub.
+- One file, `progress.json`, on an orphan branch `progress` of the deck repo (made with the git data API on the first sync). The site builds only from `main`, so syncing never deploys.
+- `src/merge.js` (pure, tested) holds the document format and the merge: card by card, the later `at` wins (then more reps); learned marks by their time (a later unmark wins); today's new-card counts take the larger of the two devices.
+- `src/cloud.js`: pull, merge with progress as it is at that moment (so a grade made during the download is kept), push only if GitHub's copy differs; on a clash (409/422) read again and retry. It syncs on opening the app, on coming back to it after a minute, 15 s after the last change, and when the app goes online. On leaving the app it pushes in one keepalive request from the last known copy.
+- `store.js` tells `cloud.js` about every change (`onProgress`); `exportProgress`/`importProgress` turn localStorage into the document and back. Arriving progress redraws the home page and word lists; a flashcard round or an edit in progress is left alone.
+- If the repo is public (GitHub Pages on a free account), the file is public too. Settings says so.
 
 ## Exercises
 - `src/exercises.js`, pure and tested, makes them from the deck's own cards with no extra writing: **blank** (the example sentence with the word left out; pick from 4), **listen** (hear the sentence, pick the word), **tones** (the right pinyin among versions with the tones changed; words of up to 4 characters; a play button reads the word, and Auto-play reads it as the question appears), **order** (tap the sentence's 3–8 word tiles back into order; split with `Intl.Segmenter`, punctuation and particles stay with the word before, the card's word is always one tile).
