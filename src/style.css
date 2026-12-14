@@ -32,7 +32,7 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: .92em; backgro
 .hero a { color: #fff; }
 .back { display: inline-flex; align-items: center; min-height: 36px; font-size: 14px; opacity: .9; text-decoration: none; }
 .back:hover { text-decoration: underline; }
-.film { font-size: 14px; opacity: .85; }
+.from { font-size: 14px; opacity: .85; }
 .trow { display: flex; align-items: center; gap: 14px; margin-top: 6px; flex-wrap: wrap; }
 .hero h1 { font: 400 clamp(44px, 11vw, 68px)/1.05 "Ma Shan Zheng", "Noto Sans SC", serif; letter-spacing: .02em; }
 .hero h1.ht { font: 700 28px/1.2 "Noto Sans SC", system-ui, sans-serif; letter-spacing: 0; margin-top: 4px; }
@@ -201,7 +201,7 @@ footer { padding-bottom: max(32px, env(safe-area-inset-bottom)); }
   h2 { font-size: 20px; }
 
   /* Flashcards: a compact header, so the card fits on screen with the buttons. */
-  body.cards .film { display: none; }
+  body.cards .from { display: none; }
   body.cards .hero { padding: 8px 0 12px; }
   body.cards .hero h1 { font-size: 34px; }
   body.cards .trow { margin-top: 0; }

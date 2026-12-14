@@ -29,7 +29,7 @@ describe('parseCard', () => {
     expect(card.ex).toEqual({ zh: '今天谁掌勺？', py: 'Jīntiān shéi zhǎngsháo?', en: 'Who is cooking today?' });
   });
   it('reads notes', () => {
-    expect(parseCard('你好 | hello | note: from the trailer').card.note).toBe('from the trailer');
+    expect(parseCard('你好 | hello | note: from chapter 2').card.note).toBe('from chapter 2');
   });
   it('rejects a line without Chinese', () => {
     expect(parseCard('hello, world').error).toBeTruthy();

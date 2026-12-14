@@ -25,7 +25,7 @@ export function settingsView() {
     mount(el) {
       root = el;
       const cfg = { branch: 'main', ...detectRepo(), ...github() };
-      const voice = !ttsSupported ? 'This browser cannot speak.' : noVoice() ? 'No Chinese voice found. Add a Chinese (Mandarin) voice in your device’s text-to-speech settings.' : 'A Chinese voice is ready.';
+      const voice = !ttsSupported ? 'This browser cannot speak.' : noVoice() ? 'No Chinese voice found. Add a Chinese (Mandarin) voice in your device\'s text-to-speech settings.' : 'A Chinese voice is ready.';
       root.innerHTML = `
 <header class="hero slim">
   <div class="wrap">

@@ -26,7 +26,7 @@ export function homeView() {
   <div class="wrap">
     <h1 lang="zh-CN">温故</h1>
     <p class="tag">Wengu · review the old, learn the new</p>
-    <p class="sub">温故而知新: review what you have learned, and you will understand something new. One deck for each film, show or lesson you study in Chinese.</p>
+    <p class="sub">温故而知新: review what you have learned, and you will understand something new. Make a deck for anything you learn from in Chinese: a book, a class, a podcast, a film, an article or a song.</p>
   </div>
 </header>
 <main class="wrap shelf">

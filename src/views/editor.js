@@ -13,7 +13,7 @@ const EXAMPLE = `# Food
 
 # Phrases
 > Lines worth learning by heart.
-能够好好吃一顿饭，就是最大的幸福。 | Being able to eat a good meal is the greatest happiness. | note: from an interview`;
+能够好好吃一顿饭，就是最大的幸福。 | Being able to eat a good meal is the greatest happiness. | note: from chapter 2`;
 
 const FIELDS = ['title', 'pinyin', 'english', 'source', 'about'];
 const today = () => new Date().toISOString().slice(0, 10);
@@ -159,10 +159,10 @@ export function editorView(id) {
   <form id="ed" autocomplete="off">
     ${draft ? '<p class="draftnote">Restored your unsaved changes. <button type="button" class="linkb" data-act="discard">Discard them</button></p>' : ''}
     <div class="fields">
-      <label>Chinese title<input name="title" lang="zh-CN" placeholder="欢迎来龙餐馆" required></label>
-      <label>English title<input name="english" placeholder="Welcome to Loong Restaurant"></label>
+      <label>Chinese title<input name="title" lang="zh-CN" placeholder="在餐厅点菜" required></label>
+      <label>English title<input name="english" placeholder="Ordering at a restaurant"></label>
       <label>Pinyin of the title<input name="pinyin" placeholder="Filled in for you"></label>
-      <label>From (film, show, book or lesson)<input name="source" placeholder="Once Upon a Time in the Middle East (2026)"></label>
+      <label>Where it's from (optional)<input name="source" placeholder="A book, class, podcast, film, article or song"></label>
       <label class="wide">About (optional)<input name="about" placeholder="One line on what this deck is"></label>
       ${existing ? '' : '<label class="wide">File name (optional)<input name="id" placeholder="made from the English title"><span class="fine">Saved as <code id="fname"></code></span></label>'}
     </div>
@@ -176,7 +176,7 @@ export function editorView(id) {
         <li><b>Example sentence:</b> add it after the meaning, with its translation: <code>火锅 | hot pot | 我们去吃火锅吧！ | Let's go for hot pot!</code></li>
         <li><b>Separators:</b> commas work for short cards. Use <code>|</code> when a meaning has a comma in it.</li>
         <li><b>Topics:</b> a line starting with <code>#</code> starts a topic (<code># Food</code>), and <code>&gt;</code> adds a note under it.</li>
-        <li><b>Notes:</b> <code>note: from the trailer</code> adds a small note to a card.</li>
+        <li><b>Notes:</b> <code>note: from chapter 2</code> adds a small note to a card, such as where you met the word.</li>
       </ul>
     </details>
     <div class="edbar">

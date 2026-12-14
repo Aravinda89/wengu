@@ -1,7 +1,7 @@
 # 温故 Wengu · review the old, learn the new
 
 ## What this is
-A personal Chinese flashcard site. The user studies a subject in Chinese (a film, a show, a lesson) and makes one **deck** for it, then practises with the word list and flashcards.
+A personal Chinese flashcard site. The user learns from any source in Chinese (a book, a class, a podcast, a film, an article, a song, a trip) and makes one **deck** for it, then practises with the word list and flashcards. Decks are not tied to films: `source` is optional free text saying where the words came from. Keep the app's wording general in the same way.
 
 - **Name:** from 温故而知新, "review the old and you learn the new" (Analects).
 - **Deploy:** GitHub Pages through GitHub Actions (`.github/workflows/deploy.yml`). Vite `base` is `/wengu/`, so the site lives at `<username>.github.io/wengu`.
@@ -20,7 +20,7 @@ A personal Chinese flashcard site. The user studies a subject in Chinese (a film
   "title": "欢迎来龙餐馆",
   "pinyin": "Huānyíng lái Lóng Cānguǎn",
   "english": "Welcome to Loong Restaurant",
-  "source": "Once Upon a Time in the Middle East (2026)",
+  "source": "Once Upon a Time in the Middle East (2026)",   // optional: any book, class, podcast, film…
   "about": "One line on the deck.",
   "added": "2026-12-01",
   "topics": [
@@ -43,7 +43,7 @@ A personal Chinese flashcard site. The user studies a subject in Chinese (a film
 When the user gives a subject and a list of words:
 1. Write `decks/<id>.json` in the format above. Use a short kebab-case id from the English title.
 2. Give every card pinyin with tone marks (words joined, e.g. `zhǔchú`; four-character words as two pairs, e.g. `dàtáng jīnglǐ`), a short plain English meaning, and an example sentence with its pinyin and translation where it helps. Use full-width Chinese punctuation (，。？！) in Chinese text.
-3. Write example sentences for practice. Never present invented lines as quotes from a film; real quotes get a `note` saying where they are from.
+3. Write example sentences for practice. Never present invented lines as quotes from the source; real quotes get a `note` saying where they are from (a chapter, an episode, a scene).
 4. Set `added` to today's date, then run `npm test` and commit.
 
 ## The paste format (editor)

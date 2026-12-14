@@ -3,7 +3,7 @@
 // Text format, one card per line:
 //   # Topic name          starts a topic
 //   > hint                a short note under the topic
-//   主厨 | zhǔchú | head chef | 徐福是主厨。 | Xú Fú shì zhǔchú. | Xu Fu is the head chef. | note: from the trailer
+//   主厨 | zhǔchú | head chef | 徐福是主厨。 | Xú Fú shì zhǔchú. | Xu Fu is the head chef. | note: from chapter 2
 //
 // Fields may be split with | or a tab, or simply with commas. Each field is
 // recognised by what it contains (Chinese, pinyin or English), so pinyin and

@@ -23,7 +23,7 @@ export function checkSettings(cfg) {
   if (!NAME.test(cfg.repo || '') || /^\.+$/.test(cfg.repo)) return 'The repository name can only have letters, digits, - _ and .';
   if (!BRANCH.test(cfg.branch || 'main') || (cfg.branch || '').includes('..')) return 'That branch name is not valid.';
   const t = cfg.token || '';
-  if (t && !/^(github_pat_|ghp_|gho_|ghu_)[A-Za-z0-9_]{20,}$/.test(t)) return 'That doesn’t look like a GitHub token. It starts with github_pat_.';
+  if (t && !/^(github_pat_|ghp_|gho_|ghu_)[A-Za-z0-9_]{20,}$/.test(t)) return "That doesn't look like a GitHub token. It starts with github_pat_.";
   return '';
 }
 

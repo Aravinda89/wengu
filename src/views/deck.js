@@ -69,7 +69,7 @@ export function deckView(id, mode) {
 <header class="hero">
   <div class="wrap">
     <a class="back" href="#/">← 温故 · all decks</a>
-    ${deck.source ? `<p class="film">${esc(deck.source)}</p>` : ''}
+    ${deck.source ? `<p class="from">${esc(deck.source)}</p>` : ''}
     <div class="trow">
       <h1 lang="zh-CN">${esc(deck.title)}</h1>
       <button class="play" data-act="say-title" aria-label="Play the title">${ICON.play}</button>
