@@ -68,15 +68,18 @@ const base64 = (text) => {
 const branch = (cfg) => cfg.branch || 'main';
 const shaOf = async (cfg, path) => (await call(cfg, `/contents/${path}?ref=${encodeURIComponent(branch(cfg))}`))?.sha ?? null;
 
-/** Create or update a text file; returns true. */
-export async function putFile(cfg, path, text, message) {
+/** Create or update a file from base64 content; returns true. */
+export async function putBase64(cfg, path, content, message) {
   const sha = await shaOf(cfg, path);
   await call(cfg, `/contents/${path}`, {
     method: 'PUT',
-    body: { message, content: base64(text), branch: branch(cfg), ...(sha ? { sha } : {}) },
+    body: { message, content, branch: branch(cfg), ...(sha ? { sha } : {}) },
   });
   return true;
 }
+
+/** Create or update a text file; returns true. */
+export const putFile = (cfg, path, text, message) => putBase64(cfg, path, base64(text), message);
 
 export async function deleteFile(cfg, path, message) {
   const sha = await shaOf(cfg, path);

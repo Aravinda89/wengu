@@ -1,15 +1,17 @@
-// One deck: the word list, and flashcards (Chinese → English, English → Chinese, listening).
+// One deck: the word list, and flashcards (Chinese → English, English → Chinese, listening, picture → Chinese).
 
 import { $, $$, ICON, esc, plural, shuffle, toast } from '../util.js';
-import { cardsOf, deckStatus, getDeck, learned as learnedOf, prefs, savePrefs, setLearned } from '../store.js';
+import { cardsOf, deckStatus, getDeck, learned as learnedOf, prefs, putDeck, savePrefs, setLearned } from '../store.js';
 import { noVoice, onVoices, speak, stopSpeech } from '../speech.js';
 import { playRecording, recSupported, recordingKey, saved, startRecording, stopRecording } from '../recorder.js';
 import { canSync, pushDeck } from '../sync.js';
+import { dropLocal, hasPic, keepLocal, picHTML } from '../pics.js';
+import { pickPicture } from '../picker.js';
 
 export function deckView(id, mode) {
-  const deck = getDeck(id);
+  let deck = getDeck(id);
   if (!deck) return missing();
-  const cards = cardsOf(deck);
+  let cards = cardsOf(deck);
   let cat = 'all';
   let root;
   let learned = new Set(learnedOf(id));
@@ -31,6 +33,7 @@ export function deckView(id, mode) {
   const recKey = (c) => `${id}/${c.zh}`;
   const visible = () => cards.map((c, i) => [c, i]).filter(([c]) => cat === 'all' || c.topic === cat);
   const isLong = (c) => [...c.zh].length > 6;
+  const picCards = () => visible().filter(([c]) => hasPic(c));
 
   const recHTML = (c) => {
     if (!recSupported) return '';
@@ -48,7 +51,7 @@ export function deckView(id, mode) {
 
   function cardHTML(c, i) {
     const done = learned.has(c.zh);
-    return `<article class="card${done ? ' done' : ''}" id="c${i}">${c.note ? `<p class="src">${esc(c.note)}</p>` : ''}${wordHTML(c, i)}${exHTML(c, i)}<div class="foot"><button class="mark" data-mark="${i}" aria-pressed="${done}">${done ? 'Learned ✓' : 'Mark as learned'}</button>${recHTML(c)}</div></article>`;
+    return `<article class="card${done ? ' done' : ''}" id="c${i}">${prefs.pics ? picHTML(c) : ''}${c.note ? `<p class="src">${esc(c.note)}</p>` : ''}${wordHTML(c, i)}${exHTML(c, i)}<div class="foot"><button class="mark" data-mark="${i}" aria-pressed="${done}">${done ? 'Learned ✓' : 'Mark as learned'}</button><span class="tools"><button class="mic" data-pic="${i}" aria-label="${c.pic ? 'Change the picture' : 'Add a picture'}" title="${c.pic ? 'Change the picture' : 'Add a picture'}">${ICON.pic}</button>${recHTML(c)}</span></div></article>`;
   }
 
   function statusHTML() {
@@ -83,6 +86,7 @@ export function deckView(id, mode) {
       <button class="tog slow" data-act="slow" aria-pressed="${prefs.slow}" title="Speak more slowly">${prefs.slow ? 'Slow voice ✓' : 'Slow voice'}</button>
       <button class="tog lo" data-act="py" aria-pressed="${prefs.py}">Pinyin</button>
       <button class="tog lo" data-act="en" aria-pressed="${prefs.en}">English</button>
+      <button class="tog lo" data-act="pics" aria-pressed="${prefs.pics}">Pictures</button>
       <button class="all lo" data-act="play-all">${running ? `${ICON.stop} Stop` : `${ICON.play} Play all`}</button>
     </div>
   </div>
@@ -120,7 +124,7 @@ ${cv ? flashShell() : `<main class="wrap list">${topics.map(([t, ti]) => `<secti
 
   // ——— Flashcards ———
   function build(only) {
-    let idx = only ? [...only] : visible().map(([, i]) => i);
+    let idx = only ? [...only] : (prefs.front === 'pic' ? picCards() : visible()).map(([, i]) => i);
     if (!only && prefs.skip) idx = idx.filter((i) => !learned.has(cards[i].zh));
     order = shuffle(idx);
     pos = 0; got = 0; total = order.length; tricky = new Set(); rev = false; built = true;
@@ -132,7 +136,8 @@ ${cv ? flashShell() : `<main class="wrap list">${topics.map(([t, ti]) => `<secti
     <div class="seg2" role="group" aria-label="Card front">
       <button data-front="zh" aria-pressed="${prefs.front === 'zh'}" aria-label="Chinese to English"><span class="long">Chinese → English</span><span class="short">中 → EN</span></button>
       <button data-front="en" aria-pressed="${prefs.front === 'en'}" aria-label="English to Chinese"><span class="long">English → Chinese</span><span class="short">EN → 中</span></button>
-      <button data-front="ear" aria-pressed="${prefs.front === 'ear'}" aria-label="Listening">Listening</button>
+      <button data-front="ear" aria-pressed="${prefs.front === 'ear'}" aria-label="Listening"><span class="long">Listening</span><span class="short">听</span></button>
+      <button data-front="pic" aria-pressed="${prefs.front === 'pic'}" aria-label="Picture to Chinese"><span class="long">Picture → Chinese</span><span class="short">图 → 中</span></button>
     </div>
     <div class="opts">
       <button class="opt" data-act="skip" aria-pressed="${prefs.skip}">Skip learned</button>
@@ -148,6 +153,7 @@ ${cv ? flashShell() : `<main class="wrap list">${topics.map(([t, ti]) => `<secti
 </section>`;
 
   function frontHTML(c, i) {
+    if (prefs.front === 'pic' && hasPic(c)) return `${picHTML(c, { credit: false })}<p class="tap">What is this in Chinese? Say it, then check.</p>`;
     if (prefs.front === 'ear') return `<button class="play big" data-say="${i}:w" aria-label="Play again">${ICON.play}</button><p class="tap">Listen, then say what it means.</p>`;
     if (prefs.front === 'en' && c.en) return `<p class="fe">${esc(c.en)}</p><p class="tap">Say it in Chinese, then check.</p>`;
     return `<p class="${isLong(c) ? 'fl' : 'fw'}" lang="zh-CN">${esc(c.zh)}</p><p class="tap">What does it mean, and how do you say it?</p>`;
@@ -161,7 +167,9 @@ ${cv ? flashShell() : `<main class="wrap list">${topics.map(([t, ti]) => `<secti
     $('#prog', root).textContent = !total ? '' : pos < order.length ? `${got} of ${total} got it · ${plural(left, 'card')} to go` : 'Round complete';
     $('#pfill', root).style.width = total ? `${(got / total) * 100}%` : '0';
     if (!total) {
-      stage.innerHTML = `<div class="endbox"><p class="et">No cards here</p><p>Every word in this topic is marked as learned. Turn off “Skip learned” or pick another topic.</p></div>`;
+      stage.innerHTML = prefs.front === 'pic' && !picCards().length
+        ? `<div class="endbox"><p class="et">No pictures here yet</p><p>Add pictures to cards in the word list with the picture button, then come back.</p></div>`
+        : `<div class="endbox"><p class="et">No cards here</p><p>Every word in this topic is marked as learned. Turn off “Skip learned” or pick another topic.</p></div>`;
       return;
     }
     if (pos >= order.length) {
@@ -171,7 +179,7 @@ ${cv ? flashShell() : `<main class="wrap list">${topics.map(([t, ti]) => `<secti
     }
     const i = order[pos];
     const c = cards[i];
-    stage.innerHTML = `<div class="flash${rev ? ' rev' : ''}" id="flash"${rev ? '' : ' tabindex="0" role="button" aria-label="Show the answer"'}><p class="tap">${esc(deck.topics[c.topic].name)}</p>${rev ? `<div class="ans">${c.note ? `<p class="src">${esc(c.note)}</p>` : ''}${wordHTML(c, i, true)}${exHTML(c, i)}${recSupported ? `<div class="foot">${recHTML(c)}<span class="tap">Record yourself and compare</span></div>` : ''}</div>` : `<div class="front">${frontHTML(c, i)}</div>`}</div>${rev ? `<div class="judge"><button class="again" data-act="again">Again</button><button class="got" data-act="got">Got it</button></div>` : '<div class="judge one"><button class="got" data-act="flip">Show answer</button></div>'}`;
+    stage.innerHTML = `<div class="flash${rev ? ' rev' : ''}" id="flash"${rev ? '' : ' tabindex="0" role="button" aria-label="Show the answer"'}><p class="tap">${esc(deck.topics[c.topic].name)}</p>${rev ? `<div class="ans">${prefs.pics || prefs.front === 'pic' ? picHTML(c) : ''}${c.note ? `<p class="src">${esc(c.note)}</p>` : ''}${wordHTML(c, i, true)}${exHTML(c, i)}${recSupported ? `<div class="foot">${recHTML(c)}<span class="tap">Record yourself and compare</span></div>` : ''}</div>` : `<div class="front">${frontHTML(c, i)}</div>`}</div>${rev ? `<div class="judge"><button class="again" data-act="again">Again</button><button class="got" data-act="got">Got it</button></div>` : '<div class="judge one"><button class="got" data-act="flip">Show answer</button></div>'}`;
   }
 
   function showCard() {
@@ -252,6 +260,29 @@ ${cv ? flashShell() : `<main class="wrap list">${topics.map(([t, ti]) => `<secti
     if (done) { navigator.vibrate?.(12); next(dx > 0); }
   }
 
+  async function choosePicture(i) {
+    const c = cards[i];
+    stopAll();
+    const r = await pickPicture(c);
+    if (!r) return;
+    const d = structuredClone(deck);
+    const target = d.topics[c.topic].cards.find((x) => x.zh === c.zh);
+    if (!target) return;
+    const old = target.pic;
+    delete target.credit;
+    try {
+      if (r.remove) delete target.pic;
+      else if (r.emoji) target.pic = r.emoji;
+      else { target.pic = keepLocal(r.dataUrl); if (r.credit) target.credit = r.credit; }
+      putDeck(d);
+    } catch (e) { toast(e.message, 7000); return; }
+    if (old !== target.pic) dropLocal(old);
+    deck = getDeck(id);
+    cards = cardsOf(deck);
+    keepScroll(render);
+    toast(r.remove ? 'Picture removed.' : canSync() ? 'Picture added on this device. Tap “Save to GitHub” to keep it for good.' : 'Picture added on this device.');
+  }
+
   async function toggleRecord(key) {
     if (recordingKey() === key) { stopRecording(); return; }
     stopSpeech();
@@ -286,6 +317,7 @@ ${cv ? flashShell() : `<main class="wrap list">${topics.map(([t, ti]) => `<secti
         return;
       }
       if (b.dataset.rec) return toggleRecord(b.dataset.rec);
+      if (b.dataset.pic) return choosePicture(+b.dataset.pic);
       if (b.dataset.mine) { stopSpeech(); return playRecording(b.dataset.mine, b); }
       if (b.dataset.cat) {
         stopAll();
@@ -310,6 +342,7 @@ ${cv ? flashShell() : `<main class="wrap list">${topics.map(([t, ti]) => `<secti
         case 'slow': prefs.slow = !prefs.slow; savePrefs(); b.setAttribute('aria-pressed', prefs.slow); b.textContent = prefs.slow ? 'Slow voice ✓' : 'Slow voice'; return;
         case 'py': prefs.py = !prefs.py; savePrefs(); keepScroll(render); return;
         case 'en': prefs.en = !prefs.en; savePrefs(); keepScroll(render); return;
+        case 'pics': prefs.pics = !prefs.pics; savePrefs(); keepScroll(render); return;
         case 'play-all':
           if (running) { stopAll(); return; }
           queue = visible().flatMap(([c, i]) => (c.ex ? [[i, 'w'], [i, 's']] : [[i, 'w']]));
@@ -335,7 +368,7 @@ ${cv ? flashShell() : `<main class="wrap list">${topics.map(([t, ti]) => `<secti
       if (e.target.closest('#flash') && !e.target.closest('button')) flip();
     },
     key(e) {
-      if (mode !== 'cards' || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (mode !== 'cards' || e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('input, textarea, dialog')) return;
       const k = e.key;
       const onBtn = e.target.tagName === 'BUTTON';
       if ((k === ' ' || k === 'Enter') && !onBtn && !rev && pos < order.length) { e.preventDefault(); flip(); return; }

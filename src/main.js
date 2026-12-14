@@ -36,6 +36,8 @@ for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'])
 app.addEventListener('input', (e) => view?.input?.(e));
 app.addEventListener('submit', (e) => e.preventDefault());
 document.addEventListener('keydown', (e) => view?.key?.(e));
+// A picture that can't load (say, just saved and the site is still rebuilding) is hidden.
+document.addEventListener('error', (e) => { if (e.target.matches?.('.pic img')) e.target.closest('.pic').classList.add('broken'); }, true);
 addEventListener('hashchange', route);
 
 // Don't run inside someone else's frame, where clicks could be hijacked.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeDeck, parseCard, parseText, sameDeck, splitFields, topicsToText } from '../src/format.js';
+import { cleanPic, normalizeDeck, parseCard, parseText, sameDeck, splitFields, topicsToText } from '../src/format.js';
 
 describe('splitFields', () => {
   it('splits on | and tabs', () => {
@@ -70,5 +70,33 @@ describe('normalizeDeck', () => {
   });
   it('compares decks by content', () => {
     expect(sameDeck({ title: 'T', id: 'a', topics: [] }, { id: 'a', title: 'T ', topics: [] })).toBe(true);
+  });
+});
+
+describe('pictures', () => {
+  const lamb = 'pics/loong-restaurant/roast-lamb.jpg';
+  const credit = 'Suginami · CC0 · https://commons.wikimedia.org/wiki/File:X.jpg';
+
+  it('accepts emoji, picture files and device pictures, and nothing else', () => {
+    for (const ok of ['\u{1F372}', '\u{1F1E8}\u{1F1F3}', lamb, 'local:abc123def456']) expect(cleanPic(ok)).toBe(ok);
+    for (const bad of ['https://evil.example/x.jpg', 'javascript:alert(1)', '../secret.jpg', 'pics/../x.jpg', 'pics/a/b.svg', 'data:image/png;base64,AAAA', 'hot pot', '\u4F60']) expect(cleanPic(bad)).toBe('');
+  });
+
+  it('reads pic: and credit: from a line, and writes them back', () => {
+    const { card } = parseCard(`\u70E4\u5168\u7F8A | whole roast lamb | pic: ${lamb} | credit: ${credit}`);
+    expect(card).toMatchObject({ zh: '\u70E4\u5168\u7F8A', en: 'whole roast lamb', pic: lamb, credit });
+    const topics = [{ name: 'Food', cards: [card] }];
+    expect(parseText(topicsToText(topics)).topics).toEqual(topics);
+  });
+
+  it('refuses a picture that is not an emoji or a picture file', () => {
+    expect(parseCard('\u706B\u9505 | hot pot | pic: https://example.com/a.jpg').error).toBeTruthy();
+  });
+
+  it('keeps credit only for pictures, not for emoji or bad values', () => {
+    const d = (c) => normalizeDeck({ id: 'x', title: 'T', topics: [{ cards: [{ zh: '\u4F60', ...c }] }] }).topics[0].cards[0];
+    expect(d({ pic: lamb, credit })).toMatchObject({ pic: lamb, credit });
+    expect(d({ pic: '\u{1F372}', credit })).not.toHaveProperty('credit');
+    expect(d({ pic: 'https://x.example/a.jpg', credit })).not.toHaveProperty('pic');
   });
 });

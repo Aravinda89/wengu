@@ -101,13 +101,13 @@ export function setLearned(id, zh, on) {
   write('wengu.progress', p);
 }
 
-const PREF_DEFAULTS = { slow: false, py: true, en: true, front: 'zh', skip: false, auto: true };
+const PREF_DEFAULTS = { slow: false, py: true, en: true, pics: true, front: 'zh', skip: false, auto: true };
 const savedPrefs = read('wengu.prefs', {});
 export const prefs = { ...PREF_DEFAULTS };
 for (const k of Object.keys(PREF_DEFAULTS)) {
   if (savedPrefs && typeof savedPrefs[k] === typeof PREF_DEFAULTS[k]) prefs[k] = savedPrefs[k];
 }
-if (!['zh', 'en', 'ear'].includes(prefs.front)) prefs.front = 'zh';
+if (!['zh', 'en', 'ear', 'pic'].includes(prefs.front)) prefs.front = 'zh';
 export const savePrefs = () => write('wengu.prefs', prefs);
 
 export const github = () => read('wengu.github', {});

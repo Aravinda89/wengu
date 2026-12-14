@@ -10,7 +10,7 @@ A personal Chinese flashcard site. The user learns from any source in Chinese (a
 
 ## Where data lives
 - **Decks:** `decks/<id>.json`, one file per deck, bundled at build time with `import.meta.glob` (`src/store.js`). The file name is the deck id.
-- **Decks made in the app:** kept in localStorage (`wengu.local`) until they reach the repo; "Save to GitHub" commits `decks/<id>.json` through the GitHub contents API with the user's fine-grained token (`src/github.js`, `src/sync.js`). The local copy is dropped once the rebuilt site carries the same content.
+- **Decks made in the app:** kept in localStorage (`wengu.local`) until they reach the repo; "Save to GitHub" commits `decks/<id>.json` through the GitHub contents API with the user's fine-grained token (`src/github.js`, `src/sync.js`). Pictures added in the app are kept in localStorage (`wengu.pic.<id>`, the card says `local:<id>`) and uploaded to `public/pics/<deck>/` just before the deck file. The local copy is dropped once the rebuilt site carries the same content.
 - **Browser only:** progress (`wengu.progress`, learned cards by their Chinese), preferences (`wengu.prefs`), the GitHub token (`wengu.github`), editor drafts (`wengu.draft.*`), and voice recordings (IndexedDB `wengu`).
 
 ## Deck format
@@ -30,13 +30,16 @@ A personal Chinese flashcard site. The user learns from any source in Chinese (a
       "cards": [
         { "zh": "主厨", "py": "zhǔchú", "en": "head chef",
           "ex": { "zh": "徐福是主厨，每天都很忙。", "py": "Xú Fú shì zhǔchú, měitiān dōu hěn máng.", "en": "Xu Fu is the head chef and is busy every day." },
-          "note": "Optional small note" }
+          "note": "Optional small note",
+          "pic": "pics/loong-restaurant/head-chef.jpg",
+          "credit": "Augapfel · CC BY 2.0 · https://www.flickr.com/photos/47038415@N00/2128424940" }
       ]
     }
   ]
 }
 ```
-- Only `id`, `title` and each card's `zh` are required. `ex` and `note` are optional.
+- Only `id`, `title` and each card's `zh` are required. `ex`, `note`, `pic` and `credit` are optional.
+- `pic` is an emoji (`"🍲"`) or a picture file in `public/pics/<deck>/` (served at `pics/<deck>/…`). A file picture needs `credit`: `author · licence · source page link`. The card shows it in small print, with the link.
 - Keep a card's `zh` unique within a deck: progress and recordings are keyed by it.
 
 ## Adding a deck for the user ("through me")
@@ -44,13 +47,14 @@ When the user gives a subject and a list of words:
 1. Write `decks/<id>.json` in the format above. Use a short kebab-case id from the English title.
 2. Give every card pinyin with tone marks (words joined, e.g. `zhǔchú`; four-character words as two pairs, e.g. `dàtáng jīnglǐ`), a short plain English meaning, and an example sentence with its pinyin and translation where it helps. Use full-width Chinese punctuation (，。？！) in Chinese text.
 3. Write example sentences for practice. Never present invented lines as quotes from the source; real quotes get a `note` saying where they are from (a chapter, an episode, a scene).
-4. Set `added` to today's date, then run `npm test` and commit.
+4. Pictures, if the user wants them: free-licence only (CC0, public domain, CC BY, CC BY-SA, CC BY-NC(-SA); never NoDerivatives, never photos from Google Images or stock sites). Search Wikimedia Commons (also by the Chinese word, which can find the exact dish) and Openverse, look at the candidates, and pick ones that show the meaning; for abstract words, a picture of the example sentence's scene or a clear metaphor works (蒸蒸日上 → sunrise). Prefer historical or neutral photos for war words, never graphic ones. Shrink to at most 720 px wide, about 50–80 KB, 4:3 crop for tall pictures, into `public/pics/<id>/<english-slug>.jpg`, and set `credit`.
+5. Set `added` to today's date, then run `npm test` (it checks every picture file exists) and commit.
 
 ## The paste format (editor)
-One card per line; fields split by `|`, tab, or commas (a comma between two Chinese characters doesn't split). Fields are recognised by content: Chinese, pinyin (tone marks or tone numbers like `zhu3chu2`), or English. `# Topic` starts a topic, `> text` adds its hint, `note: …` adds a card note. See `src/format.js` and `tests/format.test.js`.
+One card per line; fields split by `|`, tab, or commas (a comma between two Chinese characters doesn't split). Fields are recognised by content: Chinese, pinyin (tone marks or tone numbers like `zhu3chu2`), or English. `# Topic` starts a topic, `> text` adds its hint, `note: …` adds a card note, `pic: 🍲` an emoji picture, `credit: …` a picture credit. See `src/format.js` and `tests/format.test.js`.
 
 ## Security
-- **Content-Security-Policy:** added to the build by a plugin in `vite.config.js` (GitHub Pages can't send headers). Scripts only from the site; network only to `api.github.com`. Never add inline scripts or `style=""` attributes: set styles through `el.style`.
+- **Content-Security-Policy:** added to the build by a plugin in `vite.config.js` (GitHub Pages can't send headers). Scripts only from the site; network only to `api.github.com` and, for **Find a picture** (`src/picker.js`), Wikimedia Commons (`commons`, `upload`, `thumb`.wikimedia.org) and `api.openverse.org`. The picker accepts picture URLs only from those hosts, fetches without cookies or referrer, and redraws every picture on a canvas (`shrink` in `src/pics.js`), which also drops hidden photo data such as GPS. A card's `pic` is checked by `cleanPic` (`src/format.js`): emoji, `pics/<deck>/<file>.jpg|png|webp`, or `local:<id>` only, never a URL. Never add inline scripts or `style=""` attributes: set styles through `el.style`.
 - **Escaping:** all deck text goes through `esc()` before it reaches `innerHTML`.
 - **Deck ids:** checked with `validId` (lowercase letters, digits, dashes) before they become a repo path, and looked up with `Object.hasOwn`, so ids like `toString` find nothing.
 - **Token:** fine-grained, one repo, Contents only. Kept in localStorage, never written back into the page, sent only to `api.github.com`.

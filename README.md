@@ -3,7 +3,8 @@
 **Review the old, learn the new.** Chinese flashcards for anything you learn from: a book, a class, a podcast, a film, an article or a song. Each one gets its own deck.
 
 - **Word list:** every word with pinyin, its meaning and an example sentence. Play buttons speak it in Chinese, at normal or slow speed.
-- **Flashcards:** Chinese → English, English → Chinese, or listening. Tap *Again* or *Got it*; cards you miss come back a few cards later.
+- **Pictures:** each card can have a photo or an emoji. Tap the picture button on a card to search free-licence photos on Wikimedia Commons and Openverse, or take your own; the photographer is credited on the card.
+- **Flashcards:** Chinese → English, English → Chinese, listening, or picture → Chinese. Tap *Again* or *Got it*; cards you miss come back a few cards later.
 - **Record yourself:** say the word and play it back next to the voice. Recordings stay on your device.
 - **New decks:** paste the words you learned and tap *Fill in pinyin*, or type tone numbers (`huo3guo1` → `huǒguō`). Then *Save to GitHub*, and the site rebuilds with your deck in about a minute.
 

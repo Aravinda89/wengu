@@ -4,6 +4,10 @@
 //   # Topic name          starts a topic
 //   > hint                a short note under the topic
 //   主厨 | zhǔchú | head chef | 徐福是主厨。 | Xú Fú shì zhǔchú. | Xu Fu is the head chef. | note: from chapter 2
+//   火锅 | hot pot | pic: 🍲
+//
+// pic: is an emoji, or a picture file (pics/<deck>/<name>.jpg) with its
+// credit: author · licence · link, as the free licences ask.
 //
 // Fields may be split with | or a tab, or simply with commas. Each field is
 // recognised by what it contains (Chinese, pinyin or English), so pinyin and
@@ -31,7 +35,21 @@ function normalizeCard(c) {
   const card = { zh: str(c.zh), py: str(c.py), en: str(c.en) };
   if (c.ex && str(c.ex.zh)) card.ex = { zh: str(c.ex.zh), py: str(c.ex.py), en: str(c.ex.en) };
   if (str(c.note)) card.note = str(c.note);
+  const pic = cleanPic(c.pic);
+  if (pic) {
+    card.pic = pic;
+    if (str(c.credit) && !isEmoji(pic)) card.credit = str(c.credit).slice(0, 300);
+  }
   return card;
+}
+
+/** A picture file in the repo (public/pics/…), one kept on this device only (local:…), or an emoji. */
+export const PIC_FILE = /^pics\/[a-z0-9-]+\/[a-z0-9._-]+\.(jpe?g|png|webp)$/;
+export const PIC_LOCAL = /^local:[a-z0-9]{6,24}$/;
+export const isEmoji = (v) => typeof v === 'string' && v.length > 0 && [...v].length <= 16 && !/[\x00-\x7f]/.test(v) && !HAN.test(v);
+export function cleanPic(v) {
+  const p = str(v);
+  return PIC_FILE.test(p) || PIC_LOCAL.test(p) || isEmoji(p) ? p : '';
 }
 
 /** Same content, ignoring key order and whitespace. */
@@ -62,6 +80,13 @@ export function parseCard(line) {
   let target = card;
   for (const f of splitFields(line)) {
     if (/^note:/i.test(f)) { card.note = f.replace(/^note:\s*/i, ''); continue; }
+    if (/^pic:/i.test(f)) {
+      const p = f.replace(/^pic:\s*/i, '');
+      if (!cleanPic(p)) return { error: 'A picture here must be an emoji, like pic: 🍲' };
+      card.pic = p;
+      continue;
+    }
+    if (/^credit:/i.test(f)) { card.credit = f.replace(/^credit:\s*/i, ''); continue; }
     if (HAN.test(f)) {
       if (!card.zh) card.zh = f;
       else if (!ex.zh) { ex.zh = f; target = ex; }
@@ -104,6 +129,8 @@ export function topicsToText(topics = []) {
       const f = [c.zh, c.py, c.en];
       if (c.ex) f.push(c.ex.zh, c.ex.py, c.ex.en);
       if (c.note) f.push(`note: ${c.note}`);
+      if (c.pic) f.push(`pic: ${c.pic}`);
+      if (c.pic && c.credit) f.push(`credit: ${c.credit}`);
       lines.push(f.filter(Boolean).join(' | '));
     }
     return lines.join('\n');
