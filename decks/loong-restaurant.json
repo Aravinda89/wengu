@@ -1,0 +1,64 @@
+{
+  "id": "loong-restaurant",
+  "title": "欢迎来龙餐馆",
+  "pinyin": "Huānyíng lái Lóng Cānguǎn",
+  "english": "Welcome to Loong Restaurant",
+  "source": "Once Upon a Time in the Middle East (2026)",
+  "about": "24 words with example sentences, plus two lines from the film. The example sentences were written for practice; only the two film lines are quotes.",
+  "added": "2026-12-01",
+  "topics": [
+    {
+      "name": "Restaurant & work",
+      "cards": [
+        { "zh": "主厨", "py": "zhǔchú", "en": "head chef", "ex": { "zh": "徐福是龙餐馆的主厨，每天都很忙。", "py": "Xú Fú shì Lóng Cānguǎn de zhǔchú, měitiān dōu hěn máng.", "en": "Xu Fu is the head chef at Loong Restaurant and is busy every day." } },
+        { "zh": "后厨", "py": "hòuchú", "en": "kitchen (back of house)", "ex": { "zh": "客人看不到后厨，但后厨才是餐馆最重要的地方。", "py": "Kèrén kàn bu dào hòuchú, dàn hòuchú cái shì cānguǎn zuì zhòngyào de dìfang.", "en": "Customers can't see the kitchen, but it's the most important place in a restaurant." } },
+        { "zh": "大堂经理", "py": "dàtáng jīnglǐ", "en": "front-of-house manager", "ex": { "zh": "大堂经理负责接待客人和安排座位。", "py": "Dàtáng jīnglǐ fùzé jiēdài kèrén hé ānpái zuòwèi.", "en": "The front-of-house manager greets guests and arranges seating." } },
+        { "zh": "掌勺", "py": "zhǎngsháo", "en": "to be the one cooking (lit. \"hold the ladle\")", "ex": { "zh": "今天谁掌勺？当然是徐师傅！", "py": "Jīntiān shéi zhǎngsháo? Dāngrán shì Xú shīfu!", "en": "Who's cooking today? Master Xu, of course!" } },
+        { "zh": "还债", "py": "huánzhài", "en": "to pay off debts", "ex": { "zh": "为了还债，他只好去国外打工。", "py": "Wèile huánzhài, tā zhǐhǎo qù guówài dǎgōng.", "en": "To pay off his debts, he had no choice but to work abroad." } },
+        { "zh": "养家", "py": "yǎngjiā", "en": "to support your family", "ex": { "zh": "他一个人工作养家，压力很大。", "py": "Tā yí ge rén gōngzuò yǎngjiā, yālì hěn dà.", "en": "He supports the family on his own, so he is under a lot of pressure." } },
+        { "zh": "生意火爆", "py": "shēngyi huǒbào", "en": "business is booming", "ex": { "zh": "这家餐馆生意火爆，门口天天排长队。", "py": "Zhè jiā cānguǎn shēngyi huǒbào, ménkǒu tiāntiān pái chángduì.", "en": "This restaurant's business is booming; there's a long queue at the door every day." } },
+        { "zh": "蒸蒸日上", "py": "zhēngzhēng rì shàng", "en": "doing better every day (chengyu)", "ex": { "zh": "自从来了新主厨，餐馆的生意蒸蒸日上。", "py": "Zìcóng lái le xīn zhǔchú, cānguǎn de shēngyi zhēngzhēng rì shàng.", "en": "Since the new head chef arrived, business has been getting better every day." } }
+      ]
+    },
+    {
+      "name": "War",
+      "cards": [
+        { "zh": "爆发", "py": "bàofā", "en": "(a war) breaks out", "ex": { "zh": "战争突然爆发，很多人来不及离开。", "py": "Zhànzhēng tūrán bàofā, hěn duō rén lái bu jí líkāi.", "en": "War broke out suddenly, and many people didn't have time to leave." } },
+        { "zh": "空袭", "py": "kōngxí", "en": "airstrike", "ex": { "zh": "半夜的空袭把他从梦中惊醒了。", "py": "Bànyè de kōngxí bǎ tā cóng mèng zhōng jīngxǐng le.", "en": "The midnight airstrike jolted him awake." } },
+        { "zh": "轰炸", "py": "hōngzhà", "en": "to bomb; bombing", "ex": { "zh": "城市被轰炸以后，到处都是废墟。", "py": "Chéngshì bèi hōngzhà yǐhòu, dàochù dōu shì fèixū.", "en": "After the city was bombed, there were ruins everywhere." } },
+        { "zh": "战乱", "py": "zhànluàn", "en": "the chaos of war", "ex": { "zh": "在战乱中，能活下来就已经很幸运了。", "py": "Zài zhànluàn zhōng, néng huó xiàlai jiù yǐjīng hěn xìngyùn le.", "en": "In the chaos of war, just surviving is already lucky." } },
+        { "zh": "收留", "py": "shōuliú", "en": "to take someone in", "ex": { "zh": "他收留了几个无家可归的孩子。", "py": "Tā shōuliú le jǐ ge wú jiā kě guī de háizi.", "en": "He took in several homeless children." } },
+        { "zh": "庇护", "py": "bìhù", "en": "to shelter, to protect", "ex": { "zh": "小小的餐馆庇护了很多孩子。", "py": "Xiǎoxiǎo de cānguǎn bìhù le hěn duō háizi.", "en": "The little restaurant sheltered many children." } },
+        { "zh": "避难所", "py": "bìnànsuǒ", "en": "refuge, shelter", "ex": { "zh": "战争期间，地下室变成了避难所。", "py": "Zhànzhēng qījiān, dìxiàshì biànchéng le bìnànsuǒ.", "en": "During the war, the basement became a shelter." } },
+        { "zh": "平民", "py": "píngmín", "en": "civilian", "ex": { "zh": "战争中受伤最多的往往是普通平民。", "py": "Zhànzhēng zhōng shòushāng zuì duō de wǎngwǎng shì pǔtōng píngmín.", "en": "In war, the people hurt most are often ordinary civilians." } }
+      ]
+    },
+    {
+      "name": "Food",
+      "cards": [
+        { "zh": "烤全羊", "py": "kǎo quányáng", "en": "whole roast lamb", "ex": { "zh": "为了庆祝婚礼，他们准备了一只烤全羊。", "py": "Wèile qìngzhù hūnlǐ, tāmen zhǔnbèi le yì zhī kǎo quányáng.", "en": "To celebrate the wedding, they prepared a whole roast lamb." } },
+        { "zh": "烤乳猪", "py": "kǎo rǔzhū", "en": "roast suckling pig", "ex": { "zh": "烤乳猪的皮又香又脆。", "py": "Kǎo rǔzhū de pí yòu xiāng yòu cuì.", "en": "Roast suckling pig has fragrant, crispy skin." } },
+        { "zh": "铁锅炖", "py": "tiěguōdùn", "en": "Northeast iron-pot stew", "ex": { "zh": "冬天和朋友一起吃铁锅炖，特别暖和。", "py": "Dōngtiān hé péngyou yìqǐ chī tiěguōdùn, tèbié nuǎnhuo.", "en": "Eating iron-pot stew with friends in winter is really warming." } },
+        { "zh": "腌制", "py": "yānzhì", "en": "to marinate", "ex": { "zh": "羊肉要先腌制两个小时，然后再烤。", "py": "Yángròu yào xiān yānzhì liǎng ge xiǎoshí, ránhòu zài kǎo.", "en": "The lamb has to be marinated for two hours before roasting." } },
+        { "zh": "外酥里嫩", "py": "wài sū lǐ nèn", "en": "crispy outside, tender inside", "ex": { "zh": "这块鸡肉外酥里嫩，太好吃了！", "py": "Zhè kuài jīròu wài sū lǐ nèn, tài hǎochī le!", "en": "This chicken is crispy outside and tender inside. Delicious!" } }
+      ]
+    },
+    {
+      "name": "Dongbei slang",
+      "hint": "Xu Fu is a chef from Northeast China. The phone voice speaks standard Mandarin, so slang can sound a little stiff.",
+      "cards": [
+        { "zh": "咋整", "py": "zǎ zhěng", "en": "what do we do now?", "ex": { "zh": "餐馆停电了，这可咋整？", "py": "Cānguǎn tíngdiàn le, zhè kě zǎ zhěng?", "en": "The restaurant has lost power. What do we do now?" } },
+        { "zh": "嘎哈", "py": "gàhá", "en": "what are you doing? (same as 干啥)", "ex": { "zh": "你在厨房嘎哈呢？", "py": "Nǐ zài chúfáng gàhá ne?", "en": "What are you doing in the kitchen?" } },
+        { "zh": "贼", "py": "zéi", "en": "really, very (slang)", "ex": { "zh": "你做的饺子贼好吃！", "py": "Nǐ zuò de jiǎozi zéi hǎochī!", "en": "The dumplings you made are really tasty!" } }
+      ]
+    },
+    {
+      "name": "Film lines",
+      "hint": "Learn these two by heart.",
+      "cards": [
+        { "zh": "你真觉得这战争跟你没关系吗？", "py": "Nǐ zhēn juéde zhè zhànzhēng gēn nǐ méi guānxi ma?", "en": "Do you really think this war has nothing to do with you?", "note": "From the trailer" },
+        { "zh": "能够好好吃一顿饭，就是最大的幸福。", "py": "Nénggòu hǎohǎo chī yí dùn fàn, jiù shì zuì dà de xìngfú.", "en": "Being able to eat a good meal is the greatest happiness.", "note": "Director Wen Muye, in an interview" }
+      ]
+    }
+  ]
+}

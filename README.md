@@ -1,2 +1,24 @@
-# wengu
-wengu Chinese Flash Cards
+# 温故 Wengu
+
+**Review the old, learn the new.** Chinese flashcards for what you study: one deck for each film, show or lesson.
+
+- **Word list:** every word with pinyin, its meaning and an example sentence. Play buttons speak it in Chinese, at normal or slow speed.
+- **Flashcards:** Chinese → English, English → Chinese, or listening. Tap *Again* or *Got it*; cards you miss come back a few cards later.
+- **Record yourself:** say the word and play it back next to the voice. Recordings stay on your device.
+- **New decks:** paste the words you learned and tap *Fill in pinyin*, or type tone numbers (`huo3guo1` → `huǒguō`). Then *Save to GitHub*, and the site rebuilds with your deck in about a minute.
+
+## Run it
+```
+npm install
+npm run dev
+npm test
+```
+
+## Decks
+Each deck is one file in [`decks/`](decks). See [CLAUDE.md](CLAUDE.md) for the format.
+
+## Save to GitHub from the app
+In the app, open **Settings** and add a fine-grained GitHub token that has access only to this repository, with **Contents: Read and write**. The token stays in your browser.
+
+## License
+[MIT](LICENSE)

@@ -1,0 +1,306 @@
+// One deck: the word list, and flashcards (Chinese → English, English → Chinese, listening).
+
+import { $, $$, ICON, esc, plural, shuffle, toast } from '../util.js';
+import { cardsOf, deckStatus, getDeck, learned as learnedOf, prefs, savePrefs, setLearned } from '../store.js';
+import { noVoice, onVoices, speak, stopSpeech } from '../speech.js';
+import { playRecording, recSupported, recordingKey, saved, startRecording, stopRecording } from '../recorder.js';
+import { canSync, pushDeck } from '../sync.js';
+
+export function deckView(id, mode) {
+  const deck = getDeck(id);
+  if (!deck) return missing();
+  const cards = cardsOf(deck);
+  let cat = 'all';
+  let root;
+  let learned = new Set(learnedOf(id));
+
+  // Play all
+  let running = false;
+  let queue = [];
+  let qi = 0;
+
+  // Flashcards
+  let order = [];
+  let pos = 0;
+  let got = 0;
+  let total = 0;
+  let tricky = new Set();
+  let rev = false;
+  let built = false;
+
+  const recKey = (c) => `${id}/${c.zh}`;
+  const visible = () => cards.map((c, i) => [c, i]).filter(([c]) => cat === 'all' || c.topic === cat);
+  const isLong = (c) => [...c.zh].length > 6;
+
+  const recHTML = (c) => {
+    if (!recSupported) return '';
+    const key = recKey(c);
+    const live = recordingKey() === key;
+    return `<span class="rec" data-key="${esc(key)}"><button class="mic${live ? ' live' : ''}" data-rec="${esc(key)}" aria-label="${live ? 'Stop recording' : 'Record yourself saying it'}" title="${live ? 'Stop' : 'Record yourself'}">${live ? ICON.stop : ICON.mic}</button>${saved.has(key) ? `<button class="mine" data-mine="${esc(key)}" aria-label="Play your recording" title="Your recording">${ICON.me}</button>` : ''}</span>`;
+  };
+  const refreshRec = () => $$('.rec', root).forEach((span) => {
+    const c = cards.find((x) => recKey(x) === span.dataset.key);
+    if (c) span.outerHTML = recHTML(c);
+  });
+
+  const wordHTML = (c, i, big) => `<div class="row"><div><p class="${isLong(c) ? 'lz' : 'w'}${big ? ' wbig' : ''}" lang="zh-CN">${esc(c.zh)}</p>${c.py ? `<p class="py">${esc(c.py)}</p>` : ''}${c.en ? `<p class="en">${esc(c.en)}</p>` : ''}</div><button class="play" data-say="${i}:w" aria-label="Play ${esc(c.zh)}">${ICON.play}</button></div>`;
+  const exHTML = (c, i) => c.ex ? `<div class="ex"><div class="row"><div><p class="zh" lang="zh-CN">${esc(c.ex.zh)}</p>${c.ex.py ? `<p class="py">${esc(c.ex.py)}</p>` : ''}${c.ex.en ? `<p class="en">${esc(c.ex.en)}</p>` : ''}</div><button class="play sm" data-say="${i}:s" aria-label="Play the example sentence">${ICON.play}</button></div></div>` : '';
+
+  function cardHTML(c, i) {
+    const done = learned.has(c.zh);
+    return `<article class="card${done ? ' done' : ''}" id="c${i}">${c.note ? `<p class="src">${esc(c.note)}</p>` : ''}${wordHTML(c, i)}${exHTML(c, i)}<div class="foot"><button class="mark" data-mark="${i}" aria-pressed="${done}">${done ? 'Learned ✓' : 'Mark as learned'}</button>${recHTML(c)}</div></article>`;
+  }
+
+  function statusHTML() {
+    const s = deckStatus(id);
+    if (s === 'device') return ` · <span class="pill">Only on this device</span>${canSync() ? ' <button class="linkb" data-act="push">Save to GitHub</button>' : ''}`;
+    if (s === 'pending') return ' · <span class="pill">Saved to GitHub, the site is rebuilding</span>';
+    return '';
+  }
+
+  function render() {
+    const cv = mode === 'cards';
+    document.body.classList.toggle('nopy', !prefs.py);
+    document.body.classList.toggle('noen', !prefs.en);
+    document.body.classList.toggle('cards', cv);
+    const n = cards.filter((c) => learned.has(c.zh)).length;
+    const topics = deck.topics.map((t, ti) => [t, ti]).filter(([, ti]) => cat === 'all' || cat === ti);
+    root.innerHTML = `
+<header class="hero">
+  <div class="wrap">
+    <a class="back" href="#/">← 温故 · all decks</a>
+    ${deck.source ? `<p class="film">${esc(deck.source)}</p>` : ''}
+    <div class="trow">
+      <h1 lang="zh-CN">${esc(deck.title)}</h1>
+      <button class="play" data-act="say-title" aria-label="Play the title">${ICON.play}</button>
+    </div>
+    <p class="sub">${[deck.pinyin, deck.english && `“${deck.english}”`].filter(Boolean).map(esc).join(', ')}${deck.about ? `${deck.pinyin || deck.english ? '. ' : ''}${esc(deck.about)}` : ''}</p>
+    <div class="ctrl">
+      <div class="seg" role="group" aria-label="View">
+        <button data-act="list" aria-pressed="${!cv}">Word list</button>
+        <button data-act="cards" aria-pressed="${cv}">Flashcards</button>
+      </div>
+      <div class="seg" role="group" aria-label="Voice speed">
+        <button data-act="normal" aria-pressed="${!prefs.slow}">Normal</button>
+        <button data-act="slow" aria-pressed="${prefs.slow}">Slow</button>
+      </div>
+      <button class="tog lo" data-act="py" aria-pressed="${prefs.py}">Pinyin</button>
+      <button class="tog lo" data-act="en" aria-pressed="${prefs.en}">English</button>
+      <button class="all lo" data-act="play-all">${running ? `${ICON.stop} Stop` : `${ICON.play} Play all`}</button>
+    </div>
+  </div>
+</header>
+<div class="bar">
+  <nav class="chips scroll" aria-label="Topics">
+    <button class="chip" data-cat="all" aria-pressed="${cat === 'all'}">All</button>
+    ${deck.topics.map((t, ti) => `<button class="chip" data-cat="${ti}" aria-pressed="${cat === ti}">${esc(t.name)}</button>`).join('')}
+  </nav>
+  <p class="count"><span class="n">${n} of ${cards.length} learned</span>${statusHTML()} · <a href="#/edit/${encodeURIComponent(id)}">Edit deck</a></p>
+</div>
+${cv ? flashShell() : `<main class="wrap list">${topics.map(([t, ti]) => `<section><h2>${esc(t.name)}</h2>${t.hint ? `<p class="hint">${esc(t.hint)}</p>` : ''}<div class="grid">${cards.map((c, i) => (c.topic === ti ? cardHTML(c, i) : '')).join('')}</div></section>`).join('')}</main>`}
+<div class="note" ${noVoice() ? '' : 'hidden'} id="warn"><p><strong>No Chinese voice found here.</strong> Open this page in Chrome or Safari, or add a Chinese (Mandarin) voice in your phone's text-to-speech settings, then reload.</p></div>
+<footer class="wrap"><p>Audio uses your phone or browser's built-in Chinese voice, so it can sound a little different on each device.${recSupported ? ' Your own recordings stay on this device.' : ''}</p></footer>`;
+    if (cv) renderFlash();
+  }
+
+  // ——— Play all ———
+  function step() {
+    $$('.card.on', root).forEach((c) => c.classList.remove('on'));
+    if (!running || qi >= queue.length) { running = false; setPlayAll(); return; }
+    const [i, k] = queue[qi++];
+    const c = cards[i];
+    const el = $(`#c${i}`, root);
+    if (el) { el.classList.add('on'); el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+    speak(k === 'w' ? c.zh : c.ex.zh, el && $(`[data-say="${i}:${k}"]`, el), () => setTimeout(step, 450));
+  }
+  const setPlayAll = () => { const b = $('[data-act="play-all"]', root); if (b) b.innerHTML = running ? `${ICON.stop} Stop` : `${ICON.play} Play all`; };
+  function stopAll() {
+    running = false;
+    stopSpeech();
+    $$('.card.on', root).forEach((c) => c.classList.remove('on'));
+    setPlayAll();
+  }
+
+  // ——— Flashcards ———
+  function build(only) {
+    let idx = only ? [...only] : visible().map(([, i]) => i);
+    if (!only && prefs.skip) idx = idx.filter((i) => !learned.has(cards[i].zh));
+    order = shuffle(idx);
+    pos = 0; got = 0; total = order.length; tricky = new Set(); rev = false; built = true;
+  }
+
+  const flashShell = () => `
+<section class="wrap fc" aria-label="Flashcards">
+  <div class="fcbar">
+    <div class="seg2" role="group" aria-label="Card front">
+      <button data-front="zh" aria-pressed="${prefs.front === 'zh'}">Chinese → English</button>
+      <button data-front="en" aria-pressed="${prefs.front === 'en'}">English → Chinese</button>
+      <button data-front="ear" aria-pressed="${prefs.front === 'ear'}">Listening</button>
+    </div>
+    <button class="opt" data-act="skip" aria-pressed="${prefs.skip}">Skip learned</button>
+    <button class="opt" data-act="auto" aria-pressed="${prefs.auto}">Auto-play</button>
+    <button class="opt" data-act="reshuffle">Reshuffle</button>
+  </div>
+  <p class="prog" id="prog"></p>
+  <div class="pbar"><i id="pfill"></i></div>
+  <div id="stage"></div>
+  <p class="keys">Keys: Space to flip · 1 or ← Again · 2 or → Got it</p>
+</section>`;
+
+  function frontHTML(c, i) {
+    if (prefs.front === 'ear') return `<button class="play big" data-say="${i}:w" aria-label="Play again">${ICON.play}</button><p class="tap">Listen, then say what it means.</p>`;
+    if (prefs.front === 'en' && c.en) return `<p class="fe">${esc(c.en)}</p><p class="tap">Say it in Chinese, then check.</p>`;
+    return `<p class="${isLong(c) ? 'fl' : 'fw'}" lang="zh-CN">${esc(c.zh)}</p><p class="tap">What does it mean, and how do you say it?</p>`;
+  }
+
+  function renderFlash() {
+    const stage = $('#stage', root);
+    if (!stage) return;
+    if (!built) build();
+    const left = order.length - pos;
+    $('#prog', root).textContent = !total ? '' : pos < order.length ? `${got} of ${total} got it · ${plural(left, 'card')} to go` : 'Round complete';
+    $('#pfill', root).style.width = total ? `${(got / total) * 100}%` : '0';
+    if (!total) {
+      stage.innerHTML = `<div class="endbox"><p class="et">No cards here</p><p>Every word in this topic is marked as learned. Turn off “Skip learned” or pick another topic.</p></div>`;
+      return;
+    }
+    if (pos >= order.length) {
+      const t = tricky.size;
+      stage.innerHTML = `<div class="endbox"><p class="et">Round complete</p><p>You went through all ${total} cards. ${t ? `${plural(t, 'card')} needed another try.` : 'You got every card on the first try.'}</p><div class="endb">${t ? `<button class="got" data-act="tricky">Review the ${t} tricky one${t === 1 ? '' : 's'}</button>` : ''}<button class="again" data-act="reshuffle">New round</button></div></div>`;
+      return;
+    }
+    const i = order[pos];
+    const c = cards[i];
+    stage.innerHTML = `<div class="flash${rev ? ' rev' : ''}" id="flash"${rev ? '' : ' tabindex="0" role="button" aria-label="Show the answer"'}><p class="tap">${esc(deck.topics[c.topic].name)}</p>${rev ? `<div class="ans">${c.note ? `<p class="src">${esc(c.note)}</p>` : ''}${wordHTML(c, i, true)}${exHTML(c, i)}${recSupported ? `<div class="foot">${recHTML(c)}<span class="tap">Record yourself and compare</span></div>` : ''}</div>` : `<div class="front">${frontHTML(c, i)}</div>`}</div>${rev ? `<div class="judge"><button class="again" data-act="again">Again</button><button class="got" data-act="got">Got it</button></div>` : '<div class="judge one"><button class="got" data-act="flip">Show answer</button></div>'}`;
+  }
+
+  function showCard() {
+    renderFlash();
+    if (prefs.auto && prefs.front === 'ear' && !rev && pos < order.length) speak(cards[order[pos]].zh, $('#flash .big', root));
+  }
+
+  function flip() {
+    if (rev || pos >= order.length) return;
+    rev = true;
+    renderFlash();
+    if (prefs.auto && prefs.front !== 'ear') speak(cards[order[pos]].zh, $('#flash [data-say$=":w"]', root));
+  }
+
+  function next(ok) {
+    if (!rev || pos >= order.length) return;
+    const i = order[pos];
+    if (ok) {
+      got++;
+      if (!tricky.has(i) && !learned.has(cards[i].zh)) { learned.add(cards[i].zh); setLearned(id, cards[i].zh, true); updateCount(); }
+    } else {
+      tricky.add(i);
+      order.splice(Math.min(pos + 4, order.length), 0, i);
+    }
+    pos++; rev = false;
+    stopSpeech();
+    stopRecording();
+    showCard();
+  }
+
+  function updateCount() {
+    const el = $('.count .n', root);
+    if (el) el.textContent =`${cards.filter((c) => learned.has(c.zh)).length} of ${cards.length} learned`;
+  }
+
+  const keepScroll = (fn) => { const y = scrollY; fn(); scrollTo(0, y); };
+
+  async function toggleRecord(key) {
+    if (recordingKey() === key) { stopRecording(); return; }
+    stopSpeech();
+    try { await startRecording(key, refreshRec); }
+    catch { toast('The microphone is blocked. Allow it for this site in your browser settings, then try again.'); }
+  }
+
+  return {
+    mount(el) {
+      root = el;
+      if (mode === 'cards') build();
+      render();
+      onVoices(() => { const w = $('#warn', root); if (w) w.hidden = !noVoice(); });
+      if (mode === 'cards') showCard();
+    },
+    leave() {
+      stopAll();
+      stopRecording();
+      document.body.classList.remove('cards', 'nopy', 'noen');
+    },
+    async click(b) {
+      if (b.dataset.say) {
+        stopAll();
+        const [i, k] = b.dataset.say.split(':');
+        const c = cards[+i];
+        speak(k === 'w' ? c.zh : c.ex.zh, b);
+        return;
+      }
+      if (b.dataset.rec) return toggleRecord(b.dataset.rec);
+      if (b.dataset.mine) { stopSpeech(); return playRecording(b.dataset.mine, b); }
+      if (b.dataset.cat) {
+        stopAll();
+        cat = b.dataset.cat === 'all' ? 'all' : +b.dataset.cat;
+        if (mode === 'cards') { build(); render(); showCard(); } else render();
+        return;
+      }
+      if (b.dataset.mark) {
+        const c = cards[+b.dataset.mark];
+        const on = !learned.has(c.zh);
+        if (on) learned.add(c.zh); else learned.delete(c.zh);
+        setLearned(id, c.zh, on);
+        keepScroll(render);
+        return;
+      }
+      if (b.dataset.front) { prefs.front = b.dataset.front; savePrefs(); build(); render(); showCard(); return; }
+      switch (b.dataset.act) {
+        case 'say-title': stopAll(); speak(deck.title, b); return;
+        case 'list': case 'cards':
+          location.hash = `#/d/${encodeURIComponent(id)}${b.dataset.act === 'cards' ? '/cards' : ''}`;
+          return;
+        case 'normal': case 'slow': prefs.slow = b.dataset.act === 'slow'; savePrefs(); keepScroll(render); return;
+        case 'py': prefs.py = !prefs.py; savePrefs(); keepScroll(render); return;
+        case 'en': prefs.en = !prefs.en; savePrefs(); keepScroll(render); return;
+        case 'play-all':
+          if (running) { stopAll(); return; }
+          queue = visible().flatMap(([c, i]) => (c.ex ? [[i, 'w'], [i, 's']] : [[i, 'w']]));
+          qi = 0; running = true; setPlayAll(); step();
+          return;
+        case 'skip': prefs.skip = !prefs.skip; savePrefs(); build(); render(); showCard(); return;
+        case 'auto': prefs.auto = !prefs.auto; savePrefs(); b.setAttribute('aria-pressed', prefs.auto); return;
+        case 'reshuffle': build(); showCard(); return;
+        case 'tricky': build(tricky); showCard(); return;
+        case 'flip': flip(); return;
+        case 'again': next(false); return;
+        case 'got': next(true); return;
+        case 'push':
+          b.disabled = true; b.textContent = 'Saving…';
+          try { await pushDeck(deck); toast('Saved to GitHub. The site rebuilds in about a minute.'); }
+          catch (e) { toast(e.message, 7000); }
+          keepScroll(render);
+          return;
+      }
+    },
+    tap(e) {
+      if (e.target.closest('#flash') && !e.target.closest('button')) flip();
+    },
+    key(e) {
+      if (mode !== 'cards' || e.metaKey || e.ctrlKey || e.altKey) return;
+      const k = e.key;
+      const onBtn = e.target.tagName === 'BUTTON';
+      if ((k === ' ' || k === 'Enter') && !onBtn && !rev && pos < order.length) { e.preventDefault(); flip(); return; }
+      if (!rev) return;
+      if (k === '1' || k === 'ArrowLeft') next(false);
+      else if (k === '2' || k === 'ArrowRight') next(true);
+    },
+  };
+}
+
+function missing() {
+  return {
+    mount(el) {
+      el.innerHTML = `<header class="hero slim"><div class="wrap"><a class="back" href="#/">← 温故 · all decks</a><h1 class="ht">Deck not found</h1></div></header><main class="wrap"><p class="lead">This deck isn't here. It may have been deleted, or the site is still rebuilding after it was saved.</p></main>`;
+    },
+  };
+}

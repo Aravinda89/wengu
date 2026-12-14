@@ -1,0 +1,74 @@
+import { describe, expect, it } from 'vitest';
+import { normalizeDeck, parseCard, parseText, sameDeck, splitFields, topicsToText } from '../src/format.js';
+
+describe('splitFields', () => {
+  it('splits on | and tabs', () => {
+    expect(splitFields('主厨 | zhǔchú | head chef')).toEqual(['主厨', 'zhǔchú', 'head chef']);
+    expect(splitFields('主厨\tzhǔchú\thead chef')).toEqual(['主厨', 'zhǔchú', 'head chef']);
+  });
+  it('splits on commas, but not inside Chinese text', () => {
+    expect(splitFields('还债，to pay off debts, 为了还债，他只好去国外打工。'))
+      .toEqual(['还债', 'to pay off debts', '为了还债，他只好去国外打工。']);
+    expect(splitFields('主厨,每天都很忙')).toEqual(['主厨,每天都很忙']);
+  });
+});
+
+describe('parseCard', () => {
+  it('reads Chinese and meaning', () => {
+    expect(parseCard('火锅, hot pot').card).toEqual({ zh: '火锅', py: '', en: 'hot pot' });
+  });
+  it('spots pinyin and turns tone numbers into marks', () => {
+    expect(parseCard('烤鸭, kao3ya1, roast duck').card).toEqual({ zh: '烤鸭', py: 'kǎoyā', en: 'roast duck' });
+    expect(parseCard('主厨 | head chef | zhǔchú').card.py).toBe('zhǔchú');
+  });
+  it('keeps commas inside an English meaning', () => {
+    expect(parseCard('外酥里嫩, crispy outside, tender inside').card.en).toBe('crispy outside, tender inside');
+  });
+  it('reads an example sentence with its pinyin and translation', () => {
+    const { card } = parseCard('掌勺 | zhǎngsháo | to cook | 今天谁掌勺？ | Jīntiān shéi zhǎngsháo? | Who is cooking today?');
+    expect(card.ex).toEqual({ zh: '今天谁掌勺？', py: 'Jīntiān shéi zhǎngsháo?', en: 'Who is cooking today?' });
+  });
+  it('reads notes', () => {
+    expect(parseCard('你好 | hello | note: from the trailer').card.note).toBe('from the trailer');
+  });
+  it('rejects a line without Chinese', () => {
+    expect(parseCard('hello, world').error).toBeTruthy();
+  });
+});
+
+describe('parseText and topicsToText', () => {
+  const text = `# Food
+> Things to eat.
+火锅, hot pot
+烤鸭 | kǎoyā | roast duck | 我爱吃烤鸭。 | Wǒ ài chī kǎoyā. | I love roast duck.
+
+# Words
+hello there`;
+
+  it('groups cards under topics and reports bad lines', () => {
+    const { topics, errors } = parseText(text);
+    expect(topics.map((t) => t.name)).toEqual(['Food']);
+    expect(topics[0].hint).toBe('Things to eat.');
+    expect(topics[0].cards).toHaveLength(2);
+    expect(errors).toEqual([{ line: 7, text: 'hello there', error: expect.any(String) }]);
+  });
+
+  it('puts cards before any topic into "Words"', () => {
+    expect(parseText('你好, hello').topics[0].name).toBe('Words');
+  });
+
+  it('round-trips through text', () => {
+    const { topics } = parseText(text);
+    expect(parseText(topicsToText(topics)).topics).toEqual(topics);
+  });
+});
+
+describe('normalizeDeck', () => {
+  it('orders keys, drops empty fields and empty topics', () => {
+    const d = normalizeDeck({ topics: [{ name: 'A', cards: [{ en: 'x' }] }, { cards: [{ zh: ' 你 ', en: 'you', py: '' }] }], about: '', title: 'T', id: 'x' });
+    expect(d).toEqual({ id: 'x', title: 'T', topics: [{ name: 'Words', cards: [{ zh: '你', py: '', en: 'you' }] }] });
+  });
+  it('compares decks by content', () => {
+    expect(sameDeck({ title: 'T', id: 'a', topics: [] }, { id: 'a', title: 'T ', topics: [] })).toBe(true);
+  });
+});
