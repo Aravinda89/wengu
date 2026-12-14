@@ -104,7 +104,7 @@ export function editorView(id) {
     const deck = collect();
     if (!deck) return;
     if (!toGitHub) {
-      putDeck(deck);
+      try { putDeck(deck); } catch (e) { toast(e.message); return; }
       clearDraft();
       location.hash = `#/d/${encodeURIComponent(deck.id)}`;
       toast('Saved on this device. Use “Save to GitHub” to have it on every device.');

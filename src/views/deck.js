@@ -80,10 +80,7 @@ export function deckView(id, mode) {
         <button data-act="list" aria-pressed="${!cv}">Word list</button>
         <button data-act="cards" aria-pressed="${cv}">Flashcards</button>
       </div>
-      <div class="seg" role="group" aria-label="Voice speed">
-        <button data-act="normal" aria-pressed="${!prefs.slow}">Normal</button>
-        <button data-act="slow" aria-pressed="${prefs.slow}">Slow</button>
-      </div>
+      <button class="tog slow" data-act="slow" aria-pressed="${prefs.slow}" title="Speak more slowly">${prefs.slow ? 'Slow voice ✓' : 'Slow voice'}</button>
       <button class="tog lo" data-act="py" aria-pressed="${prefs.py}">Pinyin</button>
       <button class="tog lo" data-act="en" aria-pressed="${prefs.en}">English</button>
       <button class="all lo" data-act="play-all">${running ? `${ICON.stop} Stop` : `${ICON.play} Play all`}</button>
@@ -133,18 +130,21 @@ ${cv ? flashShell() : `<main class="wrap list">${topics.map(([t, ti]) => `<secti
 <section class="wrap fc" aria-label="Flashcards">
   <div class="fcbar">
     <div class="seg2" role="group" aria-label="Card front">
-      <button data-front="zh" aria-pressed="${prefs.front === 'zh'}">Chinese → English</button>
-      <button data-front="en" aria-pressed="${prefs.front === 'en'}">English → Chinese</button>
-      <button data-front="ear" aria-pressed="${prefs.front === 'ear'}">Listening</button>
+      <button data-front="zh" aria-pressed="${prefs.front === 'zh'}" aria-label="Chinese to English"><span class="long">Chinese → English</span><span class="short">中 → EN</span></button>
+      <button data-front="en" aria-pressed="${prefs.front === 'en'}" aria-label="English to Chinese"><span class="long">English → Chinese</span><span class="short">EN → 中</span></button>
+      <button data-front="ear" aria-pressed="${prefs.front === 'ear'}" aria-label="Listening">Listening</button>
     </div>
-    <button class="opt" data-act="skip" aria-pressed="${prefs.skip}">Skip learned</button>
-    <button class="opt" data-act="auto" aria-pressed="${prefs.auto}">Auto-play</button>
-    <button class="opt" data-act="reshuffle">Reshuffle</button>
+    <div class="opts">
+      <button class="opt" data-act="skip" aria-pressed="${prefs.skip}">Skip learned</button>
+      <button class="opt" data-act="auto" aria-pressed="${prefs.auto}">Auto-play</button>
+      <button class="opt" data-act="reshuffle">Reshuffle</button>
+    </div>
   </div>
   <p class="prog" id="prog"></p>
   <div class="pbar"><i id="pfill"></i></div>
   <div id="stage"></div>
   <p class="keys">Keys: Space to flip · 1 or ← Again · 2 or → Got it</p>
+  <p class="swipe">Tap the card to flip it · then swipe right if you got it, left to see it again</p>
 </section>`;
 
   function frontHTML(c, i) {
@@ -209,6 +209,49 @@ ${cv ? flashShell() : `<main class="wrap list">${topics.map(([t, ti]) => `<secti
 
   const keepScroll = (fn) => { const y = scrollY; fn(); scrollTo(0, y); };
 
+  // Swipe a revealed card: right = Got it, left = Again. Vertical moves still scroll.
+  let drag = null;
+  let swipedAt = 0;
+  const resetDrag = () => {
+    if (!drag) return;
+    drag.el.style.transform = '';
+    drag.el.classList.remove('yes', 'no', 'dragging');
+    drag = null;
+  };
+  function pointer(e) {
+    if (mode !== 'cards') return;
+    if (e.type === 'pointerdown') {
+      const el = e.target.closest('#flash.rev');
+      if (!el || e.target.closest('button') || e.button > 0) return;
+      drag = { el, x: e.clientX, y: e.clientY, id: e.pointerId, dx: 0, moving: false };
+      return;
+    }
+    if (!drag || e.pointerId !== drag.id) return;
+    if (e.type === 'pointercancel') { resetDrag(); return; }
+    const dx = e.clientX - drag.x;
+    const dy = e.clientY - drag.y;
+    if (e.type === 'pointermove') {
+      if (!drag.moving) {
+        if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { resetDrag(); return; }
+        if (Math.abs(dx) < 10) return;
+        drag.moving = true;
+        drag.el.classList.add('dragging');
+        drag.el.setPointerCapture?.(e.pointerId);
+      }
+      drag.dx = dx;
+      drag.el.style.transform = `translateX(${dx}px) rotate(${dx / 30}deg)`;
+      drag.el.classList.toggle('yes', dx > 70);
+      drag.el.classList.toggle('no', dx < -70);
+      return;
+    }
+    // pointerup
+    const moved = drag.moving;
+    const done = moved && Math.abs(dx) > 70;
+    resetDrag();
+    if (moved) swipedAt = Date.now(); // the click that follows a swipe must not flip the next card
+    if (done) { navigator.vibrate?.(12); next(dx > 0); }
+  }
+
   async function toggleRecord(key) {
     if (recordingKey() === key) { stopRecording(); return; }
     stopSpeech();
@@ -216,17 +259,22 @@ ${cv ? flashShell() : `<main class="wrap list">${topics.map(([t, ti]) => `<secti
     catch { toast('The microphone is blocked. Allow it for this site in your browser settings, then try again.'); }
   }
 
+  let offVoices = null;
+
   return {
+    pointer,
     mount(el) {
       root = el;
       if (mode === 'cards') build();
       render();
-      onVoices(() => { const w = $('#warn', root); if (w) w.hidden = !noVoice(); });
+      offVoices = onVoices(() => { const w = $('#warn', root); if (w) w.hidden = !noVoice(); });
       if (mode === 'cards') showCard();
     },
     leave() {
       stopAll();
       stopRecording();
+      offVoices?.();
+      drag = null;
       document.body.classList.remove('cards', 'nopy', 'noen');
     },
     async click(b) {
@@ -259,7 +307,7 @@ ${cv ? flashShell() : `<main class="wrap list">${topics.map(([t, ti]) => `<secti
         case 'list': case 'cards':
           location.hash = `#/d/${encodeURIComponent(id)}${b.dataset.act === 'cards' ? '/cards' : ''}`;
           return;
-        case 'normal': case 'slow': prefs.slow = b.dataset.act === 'slow'; savePrefs(); keepScroll(render); return;
+        case 'slow': prefs.slow = !prefs.slow; savePrefs(); b.setAttribute('aria-pressed', prefs.slow); b.textContent = prefs.slow ? 'Slow voice ✓' : 'Slow voice'; return;
         case 'py': prefs.py = !prefs.py; savePrefs(); keepScroll(render); return;
         case 'en': prefs.en = !prefs.en; savePrefs(); keepScroll(render); return;
         case 'play-all':
@@ -283,6 +331,7 @@ ${cv ? flashShell() : `<main class="wrap list">${topics.map(([t, ti]) => `<secti
       }
     },
     tap(e) {
+      if (Date.now() - swipedAt < 400) return;
       if (e.target.closest('#flash') && !e.target.closest('button')) flip();
     },
     key(e) {

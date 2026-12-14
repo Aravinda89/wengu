@@ -49,6 +49,17 @@ When the user gives a subject and a list of words:
 ## The paste format (editor)
 One card per line; fields split by `|`, tab, or commas (a comma between two Chinese characters doesn't split). Fields are recognised by content: Chinese, pinyin (tone marks or tone numbers like `zhu3chu2`), or English. `# Topic` starts a topic, `> text` adds its hint, `note: …` adds a card note. See `src/format.js` and `tests/format.test.js`.
 
+## Security
+- **Content-Security-Policy:** added to the build by a plugin in `vite.config.js` (GitHub Pages can't send headers). Scripts only from the site; network only to `api.github.com`. Never add inline scripts or `style=""` attributes: set styles through `el.style`.
+- **Escaping:** all deck text goes through `esc()` before it reaches `innerHTML`.
+- **Deck ids:** checked with `validId` (lowercase letters, digits, dashes) before they become a repo path, and looked up with `Object.hasOwn`, so ids like `toString` find nothing.
+- **Token:** fine-grained, one repo, Contents only. Kept in localStorage, never written back into the page, sent only to `api.github.com`.
+- **Frames:** the app refuses to run inside another site's frame.
+
+## Mobile
+- Touch first: flashcards flip on tap and take a swipe (right = Got it, left = Again) once revealed; Again / Got it stick to the bottom on phones.
+- Installable: `public/manifest.webmanifest` with `icon-192.png`, `icon-512.png` and `apple-touch-icon.png` (gold KaiTi 温 on red).
+
 ## Working agreements
 - Keep dependencies minimal and explain any new one first.
 - Run `npm test` and check the site in the browser before committing.

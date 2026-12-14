@@ -3,6 +3,9 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { normalizeDeck } from '../src/format.js';
 
+// Same rule as validId in src/store.js (which needs the browser to import).
+const validId = (id) => /^[a-z0-9][a-z0-9-]{0,63}$/.test(id);
+
 const dir = new URL('../decks/', import.meta.url);
 const files = readdirSync(dir).filter((f) => f.endsWith('.json'));
 
@@ -11,6 +14,7 @@ describe.each(files)('decks/%s', (file) => {
 
   it('has an id that matches its file name, a title and cards', () => {
     expect(deck.id).toBe(file.replace(/\.json$/, ''));
+    expect(validId(deck.id), 'lowercase letters, digits and dashes only').toBe(true);
     expect(deck.title).toBeTruthy();
     expect(normalizeDeck(deck).topics.flatMap((t) => t.cards).length).toBeGreaterThan(0);
   });

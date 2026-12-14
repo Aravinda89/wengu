@@ -7,6 +7,11 @@
 import { normalizeDeck, sameDeck } from './format.js';
 
 const files = import.meta.glob('/decks/*.json', { eager: true, import: 'default' });
+// Ids come from the address bar too, so look them up only as own keys:
+// "toString" or "__proto__" must not find Object.prototype.
+const own = (obj, key) => (Object.hasOwn(obj, key) ? obj[key] : undefined);
+/** A deck id is a file name in decks/: lowercase letters, digits and dashes. */
+export const validId = (id) => typeof id === 'string' && /^[a-z0-9][a-z0-9-]{0,63}$/.test(id);
 const BUILTIN = {};
 for (const [path, deck] of Object.entries(files)) {
   const id = path.split('/').pop().replace(/\.json$/, '');
@@ -21,10 +26,13 @@ const write = (key, value) => {
 };
 
 // id → { deck, pushed, deleted }
-const local = read('wengu.local', {});
-for (const [id, entry] of Object.entries(local)) {
-  const built = BUILTIN[id];
-  if (entry.deleted ? !built : built && entry.deck && sameDeck(built, entry.deck)) delete local[id];
+const stored = read('wengu.local', {});
+const local = {};
+for (const [id, entry] of Object.entries(stored && typeof stored === 'object' ? stored : {})) {
+  if (!validId(id) || !entry || typeof entry !== 'object') continue;
+  const built = own(BUILTIN, id);
+  if (entry.deleted ? !built : built && entry.deck && sameDeck(built, entry.deck)) continue;
+  local[id] = entry.deleted ? entry : { ...entry, deck: normalizeDeck({ ...entry.deck, id }) };
 }
 write('wengu.local', local);
 const saveLocal = () => write('wengu.local', local);
@@ -38,30 +46,33 @@ export function allDecks() {
 }
 
 export function getDeck(id) {
-  const entry = local[id];
+  if (!validId(id)) return null;
+  const entry = own(local, id);
   if (entry?.deleted) return null;
-  return entry?.deck ?? BUILTIN[id] ?? null;
+  return entry?.deck ?? own(BUILTIN, id) ?? null;
 }
 
-export const inRepo = (id) => id in BUILTIN;
+export const inRepo = (id) => validId(id) && Object.hasOwn(BUILTIN, id);
 
 /** 'repo' (in the built site), 'device' (only in this browser) or 'pending' (sent to GitHub, waiting for the rebuild). */
 export function deckStatus(id) {
-  const entry = local[id];
+  const entry = own(local, id);
   if (!entry) return 'repo';
   return entry.pushed ? 'pending' : 'device';
 }
 
 export function putDeck(deck, { pushed = false } = {}) {
   const d = normalizeDeck(deck);
-  if (BUILTIN[d.id] && sameDeck(BUILTIN[d.id], d)) delete local[d.id];
+  if (!validId(d.id)) throw new Error(`“${d.id}” can't be used as a file name.`);
+  if (own(BUILTIN, d.id) && sameDeck(BUILTIN[d.id], d)) delete local[d.id];
   else local[d.id] = { deck: d, pushed };
   saveLocal();
   return d;
 }
 
 export function removeDeck(id, { pushed = false } = {}) {
-  if (BUILTIN[id]) local[id] = { deleted: true, pushed };
+  if (!validId(id)) return;
+  if (inRepo(id)) local[id] = { deleted: true, pushed };
   else delete local[id];
   saveLocal();
   const p = progress();
@@ -73,18 +84,30 @@ export function removeDeck(id, { pushed = false } = {}) {
 export const cardsOf = (deck) => deck.topics.flatMap((t, ti) => t.cards.map((c) => ({ ...c, topic: ti })));
 
 // Learned words, by deck id → list of the Chinese of each learned card.
-const progress = () => read('wengu.progress', {});
-export const learned = (id) => progress()[id] ?? [];
+const progress = () => {
+  const p = read('wengu.progress', {});
+  return p && typeof p === 'object' && !Array.isArray(p) ? p : {};
+};
+export const learned = (id) => {
+  const list = own(progress(), id);
+  return Array.isArray(list) ? list.filter((x) => typeof x === 'string') : [];
+};
 export function setLearned(id, zh, on) {
+  if (!validId(id)) return;
   const p = progress();
-  const list = new Set(p[id] ?? []);
+  const list = new Set(learned(id));
   if (on) list.add(zh); else list.delete(zh);
   p[id] = [...list];
   write('wengu.progress', p);
 }
 
 const PREF_DEFAULTS = { slow: false, py: true, en: true, front: 'zh', skip: false, auto: true };
-export const prefs = { ...PREF_DEFAULTS, ...read('wengu.prefs', {}) };
+const savedPrefs = read('wengu.prefs', {});
+export const prefs = { ...PREF_DEFAULTS };
+for (const k of Object.keys(PREF_DEFAULTS)) {
+  if (savedPrefs && typeof savedPrefs[k] === typeof PREF_DEFAULTS[k]) prefs[k] = savedPrefs[k];
+}
+if (!['zh', 'en', 'ear'].includes(prefs.front)) prefs.front = 'zh';
 export const savePrefs = () => write('wengu.prefs', prefs);
 
 export const github = () => read('wengu.github', {});

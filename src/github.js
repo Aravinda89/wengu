@@ -13,9 +13,28 @@ export function detectRepo() {
 
 export const ready = (cfg) => !!(cfg.owner && cfg.repo && cfg.token);
 
+// GitHub user and repository names: letters, digits, - _ and . only.
+const NAME = /^[A-Za-z0-9_.-]{1,100}$/;
+const BRANCH = /^[A-Za-z0-9._/-]{1,200}$/;
+
+/** A problem with the settings, in words, or '' when they look right. */
+export function checkSettings(cfg) {
+  if (!NAME.test(cfg.owner || '')) return 'The GitHub user name can only have letters, digits, - and _.';
+  if (!NAME.test(cfg.repo || '') || /^\.+$/.test(cfg.repo)) return 'The repository name can only have letters, digits, - _ and .';
+  if (!BRANCH.test(cfg.branch || 'main') || (cfg.branch || '').includes('..')) return 'That branch name is not valid.';
+  const t = cfg.token || '';
+  if (t && !/^(github_pat_|ghp_|gho_|ghu_)[A-Za-z0-9_]{20,}$/.test(t)) return 'That doesn’t look like a GitHub token. It starts with github_pat_.';
+  return '';
+}
+
+/** Classic tokens (ghp_) can reach every repo you own; fine-grained ones (github_pat_) only the repos you pick. */
+export const isClassicToken = (t = '') => /^(ghp_|gho_|ghu_)/.test(t);
+
 class GitHubError extends Error {}
 
 async function call(cfg, path, { method = 'GET', body } = {}) {
+  const problem = checkSettings(cfg);
+  if (problem) throw new GitHubError(problem);
   const res = await fetch(`${API}/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}${path}`, {
     method,
     headers: {
@@ -25,6 +44,9 @@ async function call(cfg, path, { method = 'GET', body } = {}) {
       ...(body ? { 'Content-Type': 'application/json' } : {}),
     },
     body: body && JSON.stringify(body),
+    cache: 'no-store',
+    credentials: 'omit',
+    referrerPolicy: 'no-referrer',
   }).catch(() => { throw new GitHubError('Could not reach GitHub. Check your connection.'); });
   if (res.status === 404 && method === 'GET') return null;
   if (!res.ok) {

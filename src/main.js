@@ -10,9 +10,11 @@ import { settingsView } from './views/settings.js';
 const app = $('#app');
 let view = null;
 
+const decode = (s) => { try { return decodeURIComponent(s); } catch { return ''; } };
+
 function route() {
   view?.leave?.();
-  const [a, b, c] = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
+  const [a, b, c] = location.hash.replace(/^#\/?/, '').split('/').map(decode);
   if (a === 'd' && b) view = deckView(b, c === 'cards' ? 'cards' : 'list');
   else if (a === 'new') view = editorView(null);
   else if (a === 'edit' && b) view = editorView(b);
@@ -24,12 +26,23 @@ function route() {
 
 app.addEventListener('click', (e) => {
   const b = e.target.closest('button');
-  if (b && view?.click) { if (b.type !== 'submit') e.preventDefault(); view.click(b, e); return; }
+  if (b) { if (!b.disabled) view?.click?.(b, e); return; }
   view?.tap?.(e);
 });
+// Swipes on flashcards.
+for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) {
+  app.addEventListener(type, (e) => view?.pointer?.(e));
+}
 app.addEventListener('input', (e) => view?.input?.(e));
 app.addEventListener('submit', (e) => e.preventDefault());
 document.addEventListener('keydown', (e) => view?.key?.(e));
 addEventListener('hashchange', route);
 
-loadSaved().finally(route);
+// Don't run inside someone else's frame, where clicks could be hijacked.
+if (window.top !== window.self) {
+  app.innerHTML = '<main class="wrap"><p class="lead">温故 opens in its own window.</p></main>';
+  const a = Object.assign(document.createElement('a'), { href: location.href, target: '_blank', rel: 'noopener', textContent: 'Open 温故' });
+  app.querySelector('main').append(a);
+} else {
+  loadSaved().finally(route);
+}

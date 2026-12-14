@@ -26,7 +26,8 @@ if (ttsSupported) {
 
 /** True when we know there is no Chinese voice on this device. */
 export const noVoice = () => !ttsSupported || (voicesChecked && !voice);
-export const onVoices = (fn) => listeners.add(fn);
+/** Call fn when the voices change; returns a function that stops it. */
+export const onVoices = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
 
 let lastBtn = null;
 

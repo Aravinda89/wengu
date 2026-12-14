@@ -2,7 +2,7 @@
 
 import { $, esc, toast } from '../util.js';
 import { github, saveGithub } from '../store.js';
-import { checkAccess, detectRepo } from '../github.js';
+import { checkAccess, checkSettings, detectRepo, isClassicToken } from '../github.js';
 import { noVoice, ttsSupported } from '../speech.js';
 import { recSupported } from '../recorder.js';
 
@@ -10,9 +10,15 @@ export function settingsView() {
   let root;
   const form = () => $('#gh', root);
 
+  // The saved token is never put back into the page; an empty field keeps it.
   function readForm() {
     const f = form().elements;
-    return { owner: f.owner.value.trim(), repo: f.repo.value.trim(), branch: f.branch.value.trim() || 'main', token: f.token.value.trim() };
+    return {
+      owner: f.owner.value.trim(),
+      repo: f.repo.value.trim(),
+      branch: f.branch.value.trim() || 'main',
+      token: f.token.value.trim() || github().token || '',
+    };
   }
 
   return {
@@ -42,7 +48,7 @@ export function settingsView() {
       <label>GitHub user<input name="owner" value="${esc(cfg.owner || '')}" placeholder="your-username" autocapitalize="off" spellcheck="false"></label>
       <label>Repository<input name="repo" value="${esc(cfg.repo || '')}" placeholder="wengu" autocapitalize="off" spellcheck="false"></label>
       <label>Branch<input name="branch" value="${esc(cfg.branch || 'main')}" autocapitalize="off" spellcheck="false"></label>
-      <label>Token<input name="token" type="password" value="${esc(cfg.token || '')}" placeholder="github_pat_…" autocapitalize="off" spellcheck="false"></label>
+      <label>Token<input name="token" type="password" placeholder="${cfg.token ? 'Saved. Paste a new one to replace it' : 'github_pat_…'}" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
     </form>
     <div class="savebar">
       <button type="button" class="got" data-act="save">Save and test</button>
@@ -63,20 +69,29 @@ export function settingsView() {
     async click(b) {
       if (b.dataset.act === 'forget') {
         saveGithub({ ...readForm(), token: '' });
-        form().elements.token.value = '';
+        this.mount(root);
         toast('Token removed from this browser.');
         return;
       }
       if (b.dataset.act === 'save') {
         const cfg = readForm();
-        saveGithub(cfg);
-        if (!cfg.owner || !cfg.repo || !cfg.token) { toast('Saved. Fill in the user, repository and token to save decks to GitHub.'); return; }
+        const problem = checkSettings(cfg);
+        if (problem) { toast(problem, 6000); return; }
+        if (!cfg.owner || !cfg.repo || !cfg.token) { saveGithub(cfg); toast('Saved. Fill in the user, repository and token to save decks to GitHub.'); return; }
         b.disabled = true;
         b.textContent = 'Testing…';
-        try { toast(`Connected to ${await checkAccess(cfg)}. “Save to GitHub” is ready.`); }
-        catch (e) { toast(e.message, 8000); }
-        b.disabled = false;
-        b.textContent = 'Save and test';
+        try {
+          const name = await checkAccess(cfg);
+          saveGithub(cfg);
+          this.mount(root);
+          toast(isClassicToken(cfg.token)
+            ? `Connected to ${name}. This is a classic token, which can change every repo you own. A fine-grained token for only this repo is safer.`
+            : `Connected to ${name}. “Save to GitHub” is ready.`, 8000);
+        } catch (e) {
+          toast(`${e.message} The token was not saved.`, 8000);
+          b.disabled = false;
+          b.textContent = 'Save and test';
+        }
       }
     },
   };

@@ -18,7 +18,7 @@ export function homeView() {
   <p class="tt" lang="zh-CN">${esc(d.title)}</p>
   ${d.english ? `<p class="ten">${esc(d.english)}</p>` : ''}
   <p class="tmeta">${plural(cards.length, 'card')} · ${n} learned ${badge}</p>
-  <div class="pbar"><i style="width:${cards.length ? (n / cards.length) * 100 : 0}%"></i></div>
+  <div class="pbar"><i data-pct="${cards.length ? Math.round((n / cards.length) * 100) : 0}"></i></div>
 </a>`;
       });
       root.innerHTML = `
@@ -36,6 +36,8 @@ export function homeView() {
   </div>
 </main>
 <footer class="wrap"><p><a href="#/settings">Settings: save to GitHub</a> · Progress is kept in this browser.</p></footer>`;
+      // Set through the style object, not a style="" attribute, which the security policy blocks.
+      root.querySelectorAll('[data-pct]').forEach((el) => { el.style.width = `${el.dataset.pct}%`; });
     },
   };
 }
