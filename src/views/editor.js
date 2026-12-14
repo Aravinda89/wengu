@@ -20,7 +20,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 
 export function editorView(id) {
   const existing = id ? getDeck(id) : null;
-  if (id && !existing) return { mount(el) { el.innerHTML = `<header class="hero slim"><div class="wrap"><a class="back" href="#/">← 温故</a><h1 class="ht">Deck not found</h1></div></header>`; } };
+  if (id && !existing) return { mount(el) { el.innerHTML = `<header class="hero slim"><div class="wrap"><a class="back" href="#/">← All decks</a><h1 class="ht">Deck not found</h1></div></header>`; } };
   const draftKey = `wengu.draft.${id || 'new'}`;
   let root;
   let timer;
@@ -151,7 +151,7 @@ export function editorView(id) {
       root.innerHTML = `
 <header class="hero slim">
   <div class="wrap">
-    <a class="back" href="${existing ? `#/d/${encodeURIComponent(existing.id)}` : '#/'}">← ${existing ? esc(existing.title) : '温故 · all decks'}</a>
+    <a class="back" href="${existing ? `#/d/${encodeURIComponent(existing.id)}` : '#/'}">← ${existing ? esc(existing.title) : 'All decks'}</a>
     <h1 class="ht">${existing ? 'Edit deck' : 'New deck'}</h1>
   </div>
 </header>
@@ -161,11 +161,16 @@ export function editorView(id) {
     <div class="fields">
       <label>Chinese title<input name="title" lang="zh-CN" placeholder="在餐厅点菜" required></label>
       <label>English title<input name="english" placeholder="Ordering at a restaurant"></label>
-      <label>Pinyin of the title<input name="pinyin" placeholder="Filled in for you"></label>
-      <label>Where it's from (optional)<input name="source" placeholder="A book, class, podcast, film, article or song"></label>
-      <label class="wide">About (optional)<input name="about" placeholder="One line on what this deck is"></label>
-      ${existing ? '' : '<label class="wide">File name (optional)<input name="id" placeholder="made from the English title"><span class="fine">Saved as <code id="fname"></code></span></label>'}
     </div>
+    <details class="more"${start.source || start.about ? ' open' : ''}>
+      <summary>More details <span class="fine">optional</span></summary>
+      <div class="fields">
+        <label>Pinyin of the title<input name="pinyin" placeholder="Filled in for you"></label>
+        <label>Where it's from<input name="source" placeholder="A book, class, podcast, film, article or song"></label>
+        <label class="wide">About<input name="about" placeholder="One line on what this deck is"></label>
+        ${existing ? '' : '<label class="wide">File name<input name="id" placeholder="made from the English title"><span class="fine">Saved as <code id="fname"></code></span></label>'}
+      </div>
+    </details>
     <label class="cl" for="cards">Cards <span class="fine">one per line</span></label>
     <textarea id="cards" name="cards" rows="14" spellcheck="false" placeholder="${esc(EXAMPLE)}"></textarea>
     <details class="help">

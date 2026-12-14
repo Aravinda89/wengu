@@ -51,7 +51,7 @@ export function deckView(id, mode) {
 
   function cardHTML(c, i) {
     const done = learned.has(c.zh);
-    return `<article class="card${done ? ' done' : ''}" id="c${i}">${prefs.pics ? picHTML(c) : ''}${c.note ? `<p class="src">${esc(c.note)}</p>` : ''}${wordHTML(c, i)}${exHTML(c, i)}<div class="foot"><button class="mark" data-mark="${i}" aria-pressed="${done}">${done ? 'Learned ✓' : 'Mark as learned'}</button><span class="tools"><button class="mic" data-pic="${i}" aria-label="${c.pic ? 'Change the picture' : 'Add a picture'}" title="${c.pic ? 'Change the picture' : 'Add a picture'}">${ICON.pic}</button>${recHTML(c)}</span></div></article>`;
+    return `<article class="card${done ? ' done' : ''}" id="c${i}">${prefs.pics ? picHTML(c) : ''}${c.note ? `<p class="src">${esc(c.note)}</p>` : ''}${wordHTML(c, i)}${exHTML(c, i)}<div class="foot"><button class="mark" data-mark="${i}" aria-pressed="${done}">${ICON.check}${done ? 'Learned' : 'Mark as learned'}</button><span class="tools"><button class="mic" data-pic="${i}" aria-label="${c.pic ? 'Change the picture' : 'Add a picture'}" title="${c.pic ? 'Change the picture' : 'Add a picture'}">${ICON.pic}</button>${recHTML(c)}</span></div></article>`;
   }
 
   function statusHTML() {
@@ -71,36 +71,39 @@ export function deckView(id, mode) {
     root.innerHTML = `
 <header class="hero">
   <div class="wrap">
-    <a class="back" href="#/">← 温故 · all decks</a>
+    <nav class="top"><a class="back" href="#/">← All decks</a><a class="gear" href="#/settings" aria-label="Settings" title="Settings">${ICON.gear}</a></nav>
     ${deck.source ? `<p class="from">${esc(deck.source)}</p>` : ''}
     <div class="trow">
       <h1 lang="zh-CN">${esc(deck.title)}</h1>
       <button class="play" data-act="say-title" aria-label="Play the title">${ICON.play}</button>
     </div>
-    <p class="sub">${[deck.pinyin, deck.english && `“${deck.english}”`].filter(Boolean).map(esc).join(', ')}${deck.about ? `${deck.pinyin || deck.english ? '. ' : ''}${esc(deck.about)}` : ''}</p>
-    <div class="ctrl">
-      <div class="seg" role="group" aria-label="View">
-        <button data-act="list" aria-pressed="${!cv}">Word list</button>
-        <button data-act="cards" aria-pressed="${cv}">Flashcards</button>
-      </div>
-      <button class="tog slow" data-act="slow" aria-pressed="${prefs.slow}" title="Speak more slowly">${prefs.slow ? 'Slow voice ✓' : 'Slow voice'}</button>
-      <button class="tog lo" data-act="py" aria-pressed="${prefs.py}">Pinyin</button>
-      <button class="tog lo" data-act="en" aria-pressed="${prefs.en}">English</button>
-      <button class="tog lo" data-act="pics" aria-pressed="${prefs.pics}">Pictures</button>
-      <button class="all lo" data-act="play-all">${running ? `${ICON.stop} Stop` : `${ICON.play} Play all`}</button>
+    ${deck.pinyin || deck.english ? `<p class="sub">${[deck.pinyin, deck.english].filter(Boolean).map(esc).join(' · ')}</p>` : ''}
+    <div class="seg tabs" role="group" aria-label="View">
+      <button data-act="list" aria-pressed="${!cv}">${ICON.list} Word list</button>
+      <button data-act="cards" aria-pressed="${cv}">${ICON.cards} Flashcards</button>
     </div>
   </div>
 </header>
 <div class="bar">
   <nav class="chips scroll" aria-label="Topics">
-    <button class="chip" data-cat="all" aria-pressed="${cat === 'all'}">All</button>
-    ${deck.topics.map((t, ti) => `<button class="chip" data-cat="${ti}" aria-pressed="${cat === ti}">${esc(t.name)}</button>`).join('')}
+    <button class="chip" data-cat="all" aria-pressed="${cat === 'all'}">All <span class="cn">${cards.length}</span></button>
+    ${deck.topics.map((t, ti) => `<button class="chip" data-cat="${ti}" aria-pressed="${cat === ti}">${esc(t.name)} <span class="cn">${t.cards.length}</span></button>`).join('')}
   </nav>
-  <p class="count"><span class="n">${n} of ${cards.length} learned</span>${statusHTML()} · <a href="#/edit/${encodeURIComponent(id)}">Edit deck</a></p>
+  <div class="count"><span class="meter" aria-hidden="true"><i data-pct="${cards.length ? Math.round((n / cards.length) * 100) : 0}"></i></span><span class="n">${n} of ${cards.length} learned</span>${statusHTML()}<a class="edit" href="#/edit/${encodeURIComponent(id)}">Edit deck</a></div>
 </div>
-${cv ? flashShell() : `<main class="wrap list">${topics.map(([t, ti]) => `<section><h2>${esc(t.name)}</h2>${t.hint ? `<p class="hint">${esc(t.hint)}</p>` : ''}<div class="grid">${cards.map((c, i) => (c.topic === ti ? cardHTML(c, i) : '')).join('')}</div></section>`).join('')}</main>`}
+${cv ? flashShell() : `<main class="wrap list">
+  ${deck.about ? `<p class="about">${esc(deck.about)}</p>` : ''}
+  <div class="vopts" role="group" aria-label="What to show">
+    <button class="vt" data-act="py" aria-pressed="${prefs.py}">Pinyin</button>
+    <button class="vt" data-act="en" aria-pressed="${prefs.en}">English</button>
+    <button class="vt" data-act="pics" aria-pressed="${prefs.pics}">Pictures</button>
+    <button class="vt" data-act="slow" aria-pressed="${prefs.slow}" title="Speak more slowly">Slow voice</button>
+    <button class="all" data-act="play-all">${running ? `${ICON.stop} Stop` : `${ICON.play} Play all`}</button>
+  </div>
+  ${topics.map(([t, ti]) => `<section><h2>${esc(t.name)}</h2>${t.hint ? `<p class="hint">${esc(t.hint)}</p>` : ''}<div class="grid">${cards.map((c, i) => (c.topic === ti ? cardHTML(c, i) : '')).join('')}</div></section>`).join('')}</main>`}
 <div class="note" ${noVoice() ? '' : 'hidden'} id="warn"><p><strong>No Chinese voice found here.</strong> Open this page in Chrome or Safari, or add a Chinese (Mandarin) voice in your phone's text-to-speech settings, then reload.</p></div>
 <footer class="wrap"><p>Audio uses your phone or browser's built-in Chinese voice, so it can sound a little different on each device.${recSupported ? ' Your own recordings stay on this device.' : ''}</p></footer>`;
+    root.querySelectorAll('[data-pct]').forEach((el) => { el.style.width = `${el.dataset.pct}%`; });
     if (cv) renderFlash();
   }
 
@@ -140,9 +143,10 @@ ${cv ? flashShell() : `<main class="wrap list">${topics.map(([t, ti]) => `<secti
       <button data-front="pic" aria-pressed="${prefs.front === 'pic'}" aria-label="Picture to Chinese"><span class="long">Picture → Chinese</span><span class="short">图 → 中</span></button>
     </div>
     <div class="opts">
-      <button class="opt" data-act="skip" aria-pressed="${prefs.skip}">Skip learned</button>
-      <button class="opt" data-act="auto" aria-pressed="${prefs.auto}">Auto-play</button>
-      <button class="opt" data-act="reshuffle">Reshuffle</button>
+      <button class="vt" data-act="skip" aria-pressed="${prefs.skip}">Skip learned</button>
+      <button class="vt" data-act="auto" aria-pressed="${prefs.auto}">Auto-play</button>
+      <button class="vt" data-act="slow" aria-pressed="${prefs.slow}">Slow voice</button>
+      <button class="vt plain" data-act="reshuffle">${ICON.shuffle} Reshuffle</button>
     </div>
   </div>
   <p class="prog" id="prog"></p>
@@ -174,12 +178,12 @@ ${cv ? flashShell() : `<main class="wrap list">${topics.map(([t, ti]) => `<secti
     }
     if (pos >= order.length) {
       const t = tricky.size;
-      stage.innerHTML = `<div class="endbox"><p class="et">Round complete</p><p>You went through all ${total} cards. ${t ? `${plural(t, 'card')} needed another try.` : 'You got every card on the first try.'}</p><div class="endb">${t ? `<button class="got" data-act="tricky">Review the ${t} tricky one${t === 1 ? '' : 's'}</button>` : ''}<button class="again" data-act="reshuffle">New round</button></div></div>`;
+      stage.innerHTML = `<div class="endbox"><p class="ebig" aria-hidden="true">${tricky.size ? '💪' : '🎉'}</p><p class="et">Round complete</p><p>You went through all ${total} cards. ${t ? `${plural(t, 'card')} needed another try.` : 'You got every card on the first try.'}</p><div class="endb">${t ? `<button class="got" data-act="tricky">Review the ${t} tricky one${t === 1 ? '' : 's'}</button>` : ''}<button class="again" data-act="reshuffle">New round</button></div></div>`;
       return;
     }
     const i = order[pos];
     const c = cards[i];
-    stage.innerHTML = `<div class="flash${rev ? ' rev' : ''}" id="flash"${rev ? '' : ' tabindex="0" role="button" aria-label="Show the answer"'}><p class="tap">${esc(deck.topics[c.topic].name)}</p>${rev ? `<div class="ans">${prefs.pics || prefs.front === 'pic' ? picHTML(c) : ''}${c.note ? `<p class="src">${esc(c.note)}</p>` : ''}${wordHTML(c, i, true)}${exHTML(c, i)}${recSupported ? `<div class="foot">${recHTML(c)}<span class="tap">Record yourself and compare</span></div>` : ''}</div>` : `<div class="front">${frontHTML(c, i)}</div>`}</div>${rev ? `<div class="judge"><button class="again" data-act="again">Again</button><button class="got" data-act="got">Got it</button></div>` : '<div class="judge one"><button class="got" data-act="flip">Show answer</button></div>'}`;
+    stage.innerHTML = `<div class="flash${rev ? ' rev' : ''}" id="flash"${rev ? '' : ' tabindex="0" role="button" aria-label="Show the answer"'}><p class="ftop">${esc(deck.topics[c.topic].name)}</p>${rev ? `<div class="ans">${prefs.front === 'pic' ? picHTML(c) : ''}${c.note ? `<p class="src">${esc(c.note)}</p>` : ''}${wordHTML(c, i, true)}${exHTML(c, i)}${prefs.pics && prefs.front !== 'pic' ? picHTML(c) : ''}${recSupported ? `<div class="foot">${recHTML(c)}<span class="tap">Record yourself and compare</span></div>` : ''}</div>` : `<div class="front">${frontHTML(c, i)}</div>`}</div>${rev ? `<div class="judge"><button class="again" data-act="again">Again</button><button class="got" data-act="got">Got it</button></div>` : '<div class="judge one"><button class="got" data-act="flip">Show answer</button></div>'}`;
   }
 
   function showCard() {
@@ -212,7 +216,10 @@ ${cv ? flashShell() : `<main class="wrap list">${topics.map(([t, ti]) => `<secti
 
   function updateCount() {
     const el = $('.count .n', root);
-    if (el) el.textContent =`${cards.filter((c) => learned.has(c.zh)).length} of ${cards.length} learned`;
+    const n = cards.filter((c) => learned.has(c.zh)).length;
+    if (el) el.textContent = `${n} of ${cards.length} learned`;
+    const m = $('.count .meter i', root);
+    if (m) m.style.width = `${cards.length ? (n / cards.length) * 100 : 0}%`;
   }
 
   const keepScroll = (fn) => { const y = scrollY; fn(); scrollTo(0, y); };
@@ -339,7 +346,7 @@ ${cv ? flashShell() : `<main class="wrap list">${topics.map(([t, ti]) => `<secti
         case 'list': case 'cards':
           location.hash = `#/d/${encodeURIComponent(id)}${b.dataset.act === 'cards' ? '/cards' : ''}`;
           return;
-        case 'slow': prefs.slow = !prefs.slow; savePrefs(); b.setAttribute('aria-pressed', prefs.slow); b.textContent = prefs.slow ? 'Slow voice ✓' : 'Slow voice'; return;
+        case 'slow': prefs.slow = !prefs.slow; savePrefs(); b.setAttribute('aria-pressed', prefs.slow); return;
         case 'py': prefs.py = !prefs.py; savePrefs(); keepScroll(render); return;
         case 'en': prefs.en = !prefs.en; savePrefs(); keepScroll(render); return;
         case 'pics': prefs.pics = !prefs.pics; savePrefs(); keepScroll(render); return;
@@ -382,7 +389,7 @@ ${cv ? flashShell() : `<main class="wrap list">${topics.map(([t, ti]) => `<secti
 function missing() {
   return {
     mount(el) {
-      el.innerHTML = `<header class="hero slim"><div class="wrap"><a class="back" href="#/">← 温故 · all decks</a><h1 class="ht">Deck not found</h1></div></header><main class="wrap"><p class="lead">This deck isn't here. It may have been deleted, or the site is still rebuilding after it was saved.</p></main>`;
+      el.innerHTML = `<header class="hero slim"><div class="wrap"><a class="back" href="#/">← All decks</a><h1 class="ht">Deck not found</h1></div></header><main class="wrap"><p class="lead">This deck isn't here. It may have been deleted, or the site is still rebuilding after it was saved.</p></main>`;
     },
   };
 }

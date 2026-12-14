@@ -29,7 +29,7 @@ export function settingsView() {
       root.innerHTML = `
 <header class="hero slim">
   <div class="wrap">
-    <a class="back" href="#/">← 温故 · all decks</a>
+    <a class="back" href="#/">← All decks</a>
     <h1 class="ht">Settings</h1>
   </div>
 </header>
