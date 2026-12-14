@@ -67,6 +67,12 @@ One card per line; fields split by `|`, tab, or commas (a comma between two Chin
 - **Flashcards** has two ways to study (`prefs.study`): **Review** (due cards, then up to `prefs.newPerDay` new cards a day per deck, set in Settings; a card due again within 20 minutes comes back in the same session) and **Practise** (free rounds; they don't touch the schedule). `#/d/<id>/review` opens Review.
 - Home tiles and the deck header show how many cards are waiting (`reviewCounts` in `store.js`). One schedule per card, shared by all four card fronts.
 
+## Exercises
+- `src/exercises.js`, pure and tested, makes them from the deck's own cards with no extra writing: **blank** (the example sentence with the word left out; pick from 4), **listen** (hear the sentence, pick the word), **tones** (the right pinyin among versions with the tones changed; words of up to 4 characters), **order** (tap the sentence's 3–8 word tiles back into order; split with `Intl.Segmenter`, punctuation and particles stay with the word before, the card's word is always one tile).
+- Blank, listen and order need the word to appear in its own example sentence. Wrong choices come from the same topic first and are never words that appear in the sentence.
+- **Exercises tab** (`prefs.study` `'drill'`, type in `prefs.drill`, 'mixed' by default): rounds of 10; a miss comes back once later in the round; it doesn't touch the review schedule.
+- **In Review**, a due card with an interval of 3 days or more comes back as a random exercise about half the time. The answer grades it: right = Good, wrong or "Show me" = Again (and it returns as a flashcard). Listening is left out when there is no Chinese voice.
+
 ## Mobile
 - Touch first: flashcards flip on tap and take a swipe once revealed (right = Got it / Good, left = Again); the grade buttons stick to the bottom on phones.
 - Installable: `public/manifest.webmanifest` with `icon-192.png`, `icon-512.png` and `apple-touch-icon.png` (gold KaiTi 温 on red).

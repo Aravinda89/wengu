@@ -1,9 +1,10 @@
 // One deck: the word list, and flashcards (Chinese → English, English → Chinese, listening, picture → Chinese),
-// either as a spaced-repetition review (srs.js) or as free practice rounds.
+// either as a spaced-repetition review (srs.js), as free practice rounds, or as exercises (exercises.js).
 
 import { $, $$, ICON, esc, plural, shuffle, toast } from '../util.js';
 import { cardsOf, countNew, deckStatus, getDeck, learned as learnedOf, newToday, prefs, putDeck, reviewCounts, savePrefs, setLearned, setSrs, srsOf } from '../store.js';
 import { AGAIN, DAY, EASY, GOOD, HARD, SOON, dayStart, isDue, preview, schedule } from '../srs.js';
+import { NAMES, TYPES, makeExercise, typesFor } from '../exercises.js';
 import { noVoice, onVoices, speak, stopSpeech } from '../speech.js';
 import { playRecording, recSupported, recordingKey, saved, startRecording, stopRecording } from '../recorder.js';
 import { canSync, pushDeck } from '../sync.js';
@@ -37,6 +38,15 @@ export function deckView(id, mode, review) {
   let srs = srsOf(id);
   let extraNew = 0;
   const reviewing = () => prefs.study === 'review';
+  const drilling = () => prefs.study === 'drill';
+
+  // Exercises: which cards of the session show as one, and the one on screen.
+  let exKind = new Map(); // card index → exercise type
+  let cur = null; // { pos, i, ex, picked, placed, done, ok }
+  const exTypes = () => TYPES.filter((t) => t !== 'listen' || !noVoice());
+  const pickType = (i, types) => { const t = typesFor(cards[i], cards, types); return t.length ? t[Math.floor(Math.random() * t.length)] : null; };
+  /** Is the card on screen an exercise rather than a flashcard? */
+  const onExercise = () => pos < order.length && exKind.has(order[pos]);
 
   const recKey = (c) => `${id}/${c.zh}`;
   const visible = () => cards.map((c, i) => [c, i]).filter(([c]) => cat === 'all' || c.topic === cat);
@@ -162,9 +172,29 @@ ${cv ? flashShell() : `<main class="wrap list">
       // Cards being learned come first, in the order they fell due; then the rest, mixed; then new cards in deck order.
       const learning = due.filter((i) => srs.get(cards[i].zh).ivl < 1).sort((a, b) => srs.get(cards[a].zh).due - srs.get(cards[b].zh).due);
       order = [...learning, ...shuffle(due.filter((i) => !learning.includes(i))), ...fresh];
-      pos = 0; got = 0; total = order.length; tricky = new Set(); rev = false; built = true;
+      // Cards known for a few days come back as an exercise about half the time.
+      exKind = new Map();
+      for (const i of due) {
+        if (srs.get(cards[i].zh).ivl < 3 || Math.random() < 0.5) continue;
+        const t = pickType(i, exTypes());
+        if (t) exKind.set(i, t);
+      }
+      pos = 0; got = 0; total = order.length; tricky = new Set(); rev = false; built = true; cur = null;
       return;
     }
+    if (!only && drilling()) {
+      const types = prefs.drill === 'mixed' ? exTypes() : [prefs.drill];
+      exKind = new Map();
+      for (const [, i] of shuffle(visible())) {
+        const t = pickType(i, types);
+        if (t) exKind.set(i, t);
+        if (exKind.size === 10) break;
+      }
+      order = [...exKind.keys()];
+      pos = 0; got = 0; total = order.length; tricky = new Set(); rev = false; built = true; cur = null;
+      return;
+    }
+    exKind = new Map(); cur = null;
     let idx = only ? [...only] : (prefs.front === 'pic' ? picCards() : visible()).map(([, i]) => i);
     if (!only && prefs.skip) idx = idx.filter((i) => !learned.has(cards[i].zh));
     order = shuffle(idx);
@@ -178,28 +208,29 @@ ${cv ? flashShell() : `<main class="wrap list">
 <section class="wrap fc" aria-label="Flashcards">
   <div class="seg2 study" role="group" aria-label="How to study">
     <button data-study="review" aria-pressed="${reviewing()}">Review${k ? ` <span class="cn">${k}</span>` : ''}</button>
-    <button data-study="practise" aria-pressed="${!reviewing()}">Practise</button>
+    <button data-study="practise" aria-pressed="${prefs.study === 'practise'}">Practise</button>
+    <button data-study="drill" aria-pressed="${drilling()}">Exercises</button>
   </div>
-  <p class="smode">${reviewing() ? 'Cards come back just before you would forget them. A few minutes a day is enough.' : 'Free rounds through every card. They don\'t change your review schedule.'}</p>
+  <p class="smode">${reviewing() ? 'Cards come back just before you would forget them. A few minutes a day is enough.' : drilling() ? 'Sentences, listening and tones, made from your cards. They don\'t change your review schedule.' : 'Free rounds through every card. They don\'t change your review schedule.'}</p>
   <div class="fcbar">
-    <div class="seg2" role="group" aria-label="Card front">
+    ${drilling() ? `<div class="dtypes scroll" role="group" aria-label="Exercise">${['mixed', ...TYPES].map((t) => `<button class="chip" data-drill="${t}" aria-pressed="${prefs.drill === t}">${t === 'mixed' ? 'Mixed' : NAMES[t]}</button>`).join('')}</div>` : `<div class="seg2" role="group" aria-label="Card front">
       <button data-front="zh" aria-pressed="${prefs.front === 'zh'}" aria-label="Chinese to English"><span class="long">Chinese → English</span><span class="short">中 → EN</span></button>
       <button data-front="en" aria-pressed="${prefs.front === 'en'}" aria-label="English to Chinese"><span class="long">English → Chinese</span><span class="short">EN → 中</span></button>
       <button data-front="ear" aria-pressed="${prefs.front === 'ear'}" aria-label="Listening"><span class="long">Listening</span><span class="short">听</span></button>
       <button data-front="pic" aria-pressed="${prefs.front === 'pic'}" aria-label="Picture to Chinese"><span class="long">Picture → Chinese</span><span class="short">图 → 中</span></button>
-    </div>
+    </div>`}
     <div class="opts">
-      ${reviewing() ? '' : `<button class="vt" data-act="skip" aria-pressed="${prefs.skip}">Skip learned</button>`}
+      ${prefs.study !== 'practise' ? '' : `<button class="vt" data-act="skip" aria-pressed="${prefs.skip}">Skip learned</button>`}
       <button class="vt" data-act="auto" aria-pressed="${prefs.auto}">Auto-play</button>
       <button class="vt" data-act="slow" aria-pressed="${prefs.slow}">Slow voice</button>
-      ${reviewing() ? '' : `<button class="vt plain" data-act="reshuffle">${ICON.shuffle} Reshuffle</button>`}
+      ${reviewing() ? '' : `<button class="vt plain" data-act="reshuffle">${ICON.shuffle} ${drilling() ? 'New round' : 'Reshuffle'}</button>`}
     </div>
   </div>
   <p class="prog" id="prog"></p>
   <div class="pbar"><i id="pfill"></i></div>
   <div id="stage"></div>
-  <p class="keys">${reviewing() ? 'Keys: Space to flip · 1 Again · 2 Hard · 3 Good · 4 Easy · ← Again · → Good' : 'Keys: Space to flip · 1 or ← Again · 2 or → Got it'}</p>
-  <p class="swipe">Tap the card to flip it · then swipe right if you got it, left to see it again</p>
+  <p class="keys">${drilling() ? 'Keys: 1 to 4 to choose · Enter for the next one' : reviewing() ? 'Keys: Space to flip · 1 Again · 2 Hard · 3 Good · 4 Easy · ← Again · → Good · exercises: 1 to 4 to choose, Enter for the next one' : 'Keys: Space to flip · 1 or ← Again · 2 or → Got it'}</p>
+  ${drilling() ? '' : '<p class="swipe">Tap the card to flip it · then swipe right if you got it, left to see it again</p>'}
 </section>`;
   };
 
@@ -215,6 +246,7 @@ ${cv ? flashShell() : `<main class="wrap list">
     if (!stage) return;
     if (!built) build();
     if (reviewing()) return renderReview(stage);
+    if (drilling()) return renderDrill(stage);
     const left = order.length - pos;
     $('#prog', root).textContent = !total ? '' : pos < order.length ? `${got} of ${total} got it · ${plural(left, 'card')} to go` : 'Round complete';
     $('#pfill', root).style.width = total ? `${(got / total) * 100}%` : '0';
@@ -251,12 +283,87 @@ ${cv ? flashShell() : `<main class="wrap list">
     }
     const i = order[pos];
     const c = cards[i];
+    if (onExercise() && showExercise(stage)) return;
     const st = srs.get(c.zh);
     const tag = !st ? '<span class="stag new">New</span>' : st.ivl < 1 ? '<span class="stag">Learning</span>' : '';
     const waits = preview(st);
     stage.innerHTML = `<div class="flash${rev ? ' rev' : ''}" id="flash"${rev ? '' : ' tabindex="0" role="button" aria-label="Show the answer"'}><div class="fhead"><p class="ftop">${esc(deck.topics[c.topic].name)}</p>${tag}</div>${rev ? `<div class="ans">${prefs.front === 'pic' ? picHTML(c) : ''}${c.note ? `<p class="src">${esc(c.note)}</p>` : ''}${wordHTML(c, i, true)}${exHTML(c, i)}${prefs.pics && prefs.front !== 'pic' ? picHTML(c) : ''}${recSupported ? `<div class="foot">${recHTML(c)}<span class="tap">Record yourself and compare</span></div>` : ''}</div>` : `<div class="front">${frontHTML(c, i)}</div>`}</div>${rev
       ? `<div class="judge four">${GRADES.map(([name, g, cls], k) => `<button class="${cls}" data-grade="${g}" aria-label="${name}, see it again in ${waits[k]}"><b>${name}</b><small>${waits[k]}</small></button>`).join('')}</div>`
       : '<div class="judge one"><button class="got" data-act="flip">Show answer</button></div>'}`;
+  }
+
+  // ——— Exercises ———
+  function renderDrill(stage) {
+    const left = order.length - pos;
+    $('#prog', root).textContent = !total ? '' : left ? `${got} of ${total} right · ${left} to go` : 'Round complete';
+    $('#pfill', root).style.width = total ? `${(pos / order.length) * 100}%` : '0';
+    if (!total) {
+      stage.innerHTML = `<div class="endbox"><p class="et">No exercises here</p><p>Exercises are made from example sentences and pinyin. Add an example sentence to your cards, or pick another topic or exercise.</p></div>`;
+      return;
+    }
+    if (!left) {
+      const t = tricky.size;
+      stage.innerHTML = `<div class="endbox"><p class="ebig" aria-hidden="true">${t ? '💪' : '🎉'}</p><p class="et">Round complete</p><p>${got} of ${total} right the first time.${t ? ` ${t === 1 ? 'One' : t} came back for another try.` : ''}</p><div class="endb"><button class="got" data-act="reshuffle">New round</button><button class="again" data-study="review">Back to review</button></div></div>`;
+      return;
+    }
+    if (!showExercise(stage)) { exKind.delete(order[pos]); pos++; renderFlash(); }
+  }
+
+  /** Draw the exercise for the card on screen; false if the card can't make one. */
+  function showExercise(stage) {
+    const i = order[pos];
+    if (!cur || cur.pos !== pos) {
+      const ex = makeExercise(exKind.get(i), cards[i], cards);
+      cur = { pos, i, ex, picked: null, placed: [], done: false, ok: null };
+    }
+    if (!cur.ex) { exKind.delete(i); return false; }
+    const c = cards[i];
+    const { ex, done, ok, picked, placed } = cur;
+    const choices = () => `<div class="choices">${ex.choices.map((ch, k) => `<button class="choice${done ? (ch === ex.answer ? ' ok' : k === picked ? ' no' : '') : ''}" data-pick="${k}"${done ? ' aria-disabled="true"' : ''}${ex.type === 'tones' ? '' : ' lang="zh-CN"'}><span class="kn" aria-hidden="true">${k + 1}</span>${esc(ch)}</button>`).join('')}</div>`;
+    let body = '';
+    if (ex.type === 'blank' || ex.type === 'listen') {
+      const gap = done ? `<b class="fillw${ok ? '' : ' no'}">${esc(ex.answer)}</b>` : '<span class="gapw">＿＿</span>';
+      body = ex.type === 'listen' && !done
+        ? `<div class="front"><button class="play big" data-say="${i}:s" aria-label="Play the sentence">${ICON.play}</button><p class="tap">Listen, then pick the word you heard.</p></div>`
+        : `<p class="exs" lang="zh-CN">${esc(ex.before)}${gap}${esc(ex.after)}</p>${done ? '' : `<p class="tap">${c.ex.en ? esc(c.ex.en) : 'Pick the missing word.'}</p>`}`;
+      body += choices();
+    } else if (ex.type === 'tones') {
+      body = `<div class="front"><p class="fw" lang="zh-CN">${esc(c.zh)}</p>${c.en ? `<p class="en">${esc(c.en)}</p>` : ''}<p class="tap">Which pinyin is right?</p></div>${choices()}`;
+    } else {
+      body = `${c.ex.en ? `<p class="exen">${esc(c.ex.en)}</p>` : ''}<div class="wline${done ? (ok ? ' ok' : ' no') : ''}" lang="zh-CN" aria-label="Your sentence">${placed.map((t, k) => `<button class="wt" data-untile="${k}"${done ? ' aria-disabled="true"' : ''}>${esc(ex.tiles[t])}</button>`).join('')}${done ? esc(ex.end) : ''}</div><div class="wtiles" lang="zh-CN">${ex.tiles.map((t, k) => (placed.includes(k) ? '' : `<button class="wt" data-tile="${k}">${esc(t)}</button>`)).join('')}</div>${done ? '' : '<p class="tap">Tap the words in order. Tap a placed word to send it back.</p>'}`;
+    }
+    const verdict = done ? `<p class="verdict${ok ? '' : ' no'}">${ok ? `${ICON.check} Right` : picked === -1 ? 'Here it is' : 'Not quite'}</p>${wordHTML(c, i)}${ex.type === 'tones' ? '' : exHTML(c, i)}` : '';
+    const tag = `<span class="stag">${NAMES[ex.type]}</span>`;
+    stage.innerHTML = `<div class="flash exq"><div class="fhead"><p class="ftop">${esc(deck.topics[c.topic].name)}</p>${tag}</div>${body}${verdict ? `<div class="ans">${verdict}</div>` : ''}</div>${done
+      ? '<div class="judge one"><button class="got" data-act="ex-next">Next</button></div>'
+      : '<div class="judge one"><button class="again" data-act="ex-show">Show me</button></div>'}`;
+    return true;
+  }
+
+  function exDone(ok, picked) {
+    if (!cur || cur.done) return;
+    cur.done = true; cur.ok = ok; cur.picked = picked;
+    navigator.vibrate?.(ok ? 12 : [20, 40, 20]);
+    renderFlash();
+    const c = cards[cur.i];
+    if (prefs.auto) speak(cur.ex.type === 'tones' || !c.ex ? c.zh : c.ex.zh, null);
+  }
+
+  function exNext() {
+    if (!cur?.done) return;
+    const { i, ok } = cur;
+    stopSpeech();
+    if (reviewing()) {
+      // An exercise grades itself: right is Good, wrong is Again (and it comes back as a flashcard).
+      if (!ok) exKind.delete(i);
+      rev = true; cur = null;
+      grade(ok ? GOOD : AGAIN);
+      return;
+    }
+    if (ok && !tricky.has(i)) got++;
+    if (!ok && !tricky.has(i)) { tricky.add(i); order.splice(Math.min(pos + 4, order.length), 0, i); }
+    pos++; cur = null;
+    showCard();
   }
 
   /** Keep "12 to review" in the header and on the Review button current during a session. */
@@ -293,11 +400,15 @@ ${cv ? flashShell() : `<main class="wrap list">
 
   function showCard() {
     renderFlash();
+    if (onExercise()) {
+      if (prefs.auto && cur?.ex?.type === 'listen' && !cur.done) speak(cards[order[pos]].ex.zh, $('.exq .big', root));
+      return;
+    }
     if (prefs.auto && prefs.front === 'ear' && !rev && pos < order.length) speak(cards[order[pos]].zh, $('#flash .big', root));
   }
 
   function flip() {
-    if (rev || pos >= order.length) return;
+    if (rev || pos >= order.length || onExercise()) return;
     rev = true;
     renderFlash();
     if (prefs.auto && prefs.front !== 'ear') speak(cards[order[pos]].zh, $('#flash [data-say$=":w"]', root));
@@ -447,6 +558,15 @@ ${cv ? flashShell() : `<main class="wrap list">
       }
       if (b.dataset.front) { prefs.front = b.dataset.front; savePrefs(); build(); render(); showCard(); return; }
       if (b.dataset.grade) { grade(+b.dataset.grade); return; }
+      if (b.dataset.pick && cur && !cur.done) { const k = +b.dataset.pick; exDone(cur.ex.choices[k] === cur.ex.answer, k); return; }
+      if (b.dataset.tile && cur && !cur.done) {
+        cur.placed.push(+b.dataset.tile);
+        if (cur.placed.length === cur.ex.tiles.length) exDone(cur.placed.map((k) => cur.ex.tiles[k]).join('') === cur.ex.answer, 0);
+        else renderFlash();
+        return;
+      }
+      if (b.dataset.untile && cur && !cur.done) { cur.placed.splice(+b.dataset.untile, 1); renderFlash(); return; }
+      if (b.dataset.drill) { prefs.drill = b.dataset.drill; savePrefs(); build(); render(); showCard(); return; }
       if (b.dataset.study) {
         prefs.study = b.dataset.study; savePrefs();
         if (mode !== 'cards') { location.hash = `#/d/${encodeURIComponent(id)}/cards`; return; }
@@ -471,6 +591,8 @@ ${cv ? flashShell() : `<main class="wrap list">
         case 'auto': prefs.auto = !prefs.auto; savePrefs(); b.setAttribute('aria-pressed', prefs.auto); return;
         case 'reshuffle': build(); showCard(); return;
         case 'tricky': build(tricky); showCard(); return;
+        case 'ex-show': exDone(false, -1); return;
+        case 'ex-next': exNext(); return;
         case 'more-new': extraNew += prefs.newPerDay || 10; build(); render(); showCard(); return;
         case 'flip': flip(); return;
         case 'again': next(false); return;
@@ -491,6 +613,11 @@ ${cv ? flashShell() : `<main class="wrap list">
       if (mode !== 'cards' || e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('input, textarea, dialog')) return;
       const k = e.key;
       const onBtn = e.target.tagName === 'BUTTON';
+      if (onExercise() && cur) {
+        if (!cur.done && /^[1-4]$/.test(k) && cur.ex.choices?.[+k - 1] !== undefined) { exDone(cur.ex.choices[+k - 1] === cur.ex.answer, +k - 1); return; }
+        if (cur.done && k === 'Enter' && !onBtn) { e.preventDefault(); exNext(); }
+        return;
+      }
       if ((k === ' ' || k === 'Enter') && !onBtn && !rev && pos < order.length) { e.preventDefault(); flip(); return; }
       if (!rev) return;
       if (reviewing()) {

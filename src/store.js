@@ -148,14 +148,15 @@ export function reviewCounts(deck, now = Date.now()) {
   return { due, fresh: Math.min(unseen, Math.max(0, prefs.newPerDay - newToday(deck.id))), unseen };
 }
 
-const PREF_DEFAULTS = { slow: false, py: true, en: true, pics: true, front: 'zh', skip: false, auto: true, study: 'review', newPerDay: 10 };
+const PREF_DEFAULTS = { slow: false, py: true, en: true, pics: true, front: 'zh', skip: false, auto: true, study: 'review', newPerDay: 10, drill: 'mixed' };
 const savedPrefs = read('wengu.prefs', {});
 export const prefs = { ...PREF_DEFAULTS };
 for (const k of Object.keys(PREF_DEFAULTS)) {
   if (savedPrefs && typeof savedPrefs[k] === typeof PREF_DEFAULTS[k]) prefs[k] = savedPrefs[k];
 }
 if (!['zh', 'en', 'ear', 'pic'].includes(prefs.front)) prefs.front = 'zh';
-if (!['review', 'practise'].includes(prefs.study)) prefs.study = 'review';
+if (!['review', 'practise', 'drill'].includes(prefs.study)) prefs.study = 'review';
+if (!['mixed', 'blank', 'listen', 'tones', 'order'].includes(prefs.drill)) prefs.drill = 'mixed';
 if (!Number.isInteger(prefs.newPerDay) || prefs.newPerDay < 0 || prefs.newPerDay > 100) prefs.newPerDay = PREF_DEFAULTS.newPerDay;
 export const savePrefs = () => write('wengu.prefs', prefs);
 
