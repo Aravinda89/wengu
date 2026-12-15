@@ -101,6 +101,7 @@ h2 { font-size: 21px; line-height: 1.25; margin: 26px 0 4px; color: var(--ink); 
 .py { color: var(--redi); font-size: 16px; margin-top: 2px; }
 .en { color: var(--mut); font-size: 15px; margin-top: 2px; }
 .ex { background: var(--soft); border-radius: 14px; padding: 12px 12px 12px 14px; }
+.ex .row + .row { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
 .zh { font-size: 19px; line-height: 1.5; }
 .src { font-size: 13px; color: var(--mut); }
 .foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: auto; }

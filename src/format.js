@@ -34,6 +34,8 @@ export function normalizeDeck(d = {}) {
 function normalizeCard(c) {
   const card = { zh: str(c.zh), py: str(c.py), en: str(c.en) };
   if (c.ex && str(c.ex.zh)) card.ex = { zh: str(c.ex.zh), py: str(c.ex.py), en: str(c.ex.en) };
+  // A second example sentence, only alongside a first.
+  if (card.ex && c.ex2 && str(c.ex2.zh)) card.ex2 = { zh: str(c.ex2.zh), py: str(c.ex2.py), en: str(c.ex2.en) };
   if (str(c.note)) card.note = str(c.note);
   const pic = cleanPic(c.pic);
   if (pic) {
@@ -77,6 +79,7 @@ export function splitFields(line) {
 export function parseCard(line) {
   const card = { zh: '', py: '', en: '' };
   const ex = { zh: '', py: '', en: '' };
+  const ex2 = { zh: '', py: '', en: '' };
   let target = card;
   for (const f of splitFields(line)) {
     if (/^note:/i.test(f)) { card.note = f.replace(/^note:\s*/i, ''); continue; }
@@ -90,7 +93,10 @@ export function parseCard(line) {
     if (HAN.test(f)) {
       if (!card.zh) card.zh = f;
       else if (!ex.zh) { ex.zh = f; target = ex; }
-      else ex.zh += f;
+      // More Chinese after the first sentence's pinyin or translation starts a second sentence.
+      else if (!ex.py && !ex.en) ex.zh += f;
+      else if (!ex2.zh) { ex2.zh = f; target = ex2; }
+      else ex2.zh += f;
       continue;
     }
     const key = isPinyin(f) ? 'py' : 'en';
@@ -99,6 +105,7 @@ export function parseCard(line) {
   }
   if (!card.zh) return { error: 'No Chinese found on this line' };
   if (ex.zh) card.ex = ex;
+  if (ex.zh && ex2.zh) card.ex2 = ex2;
   return { card };
 }
 
@@ -128,6 +135,7 @@ export function topicsToText(topics = []) {
     for (const c of t.cards) {
       const f = [c.zh, c.py, c.en];
       if (c.ex) f.push(c.ex.zh, c.ex.py, c.ex.en);
+      if (c.ex && c.ex2) f.push(c.ex2.zh, c.ex2.py, c.ex2.en);
       if (c.note) f.push(`note: ${c.note}`);
       if (c.pic) f.push(`pic: ${c.pic}`);
       if (c.pic && c.credit) f.push(`credit: ${c.credit}`);

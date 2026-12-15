@@ -191,11 +191,23 @@ function orderExercise(card, rng) {
   return { type: 'order', answer: t.tiles.join(''), tiles: mixed, end: t.end };
 }
 
-/** One exercise of a type for a card, or null. */
+/** The card once for each example sentence (the second as ex), in a random order. */
+function bySentence(card, rng) {
+  const list = [['ex', card]];
+  if (card.ex2?.zh) list.push(['ex2', { ...card, ex: card.ex2 }]);
+  return list.length > 1 && rng() < 0.5 ? list.reverse() : list;
+}
+
+/** One exercise of a type for a card, or null. `sent` says which example sentence it uses. */
 export function makeExercise(type, card, cards, rng = Math.random) {
-  if (type === 'blank' || type === 'listen') return choiceExercise(type, card, cards, rng);
   if (type === 'tones') return tonesExercise(card, rng);
-  if (type === 'order') return orderExercise(card, rng);
+  const make = type === 'blank' || type === 'listen' ? (c) => choiceExercise(type, c, cards, rng)
+    : type === 'order' ? (c) => orderExercise(c, rng) : null;
+  if (!make) return null;
+  for (const [sent, c] of bySentence(card, rng)) {
+    const e = make(c);
+    if (e) return { ...e, sent };
+  }
   return null;
 }
 

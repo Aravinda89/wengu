@@ -118,12 +118,30 @@ describe('grammar patterns in two parts', () => {
     expect(tilesOf({ zh: '因为…所以…', ex: { zh: '因为堵车，我迟到了。' } })).toBe(null);
   });
 
-  it('works for every card of the grammar deck', () => {
+  it('uses either example sentence, and says which', () => {
+    const two = { zh: '了', topic: 0, ex: { zh: '我买了两张票。', en: 'I bought two tickets.' }, ex2: { zh: '天黑了，我们回家吧。', en: "It's got dark." } };
+    const pool = [two, ...g.slice(6)];
+    const seen = new Set();
+    for (let k = 0; k < 30; k++) {
+      const e = makeExercise('blank', two, pool, rng);
+      seen.add(e.sent);
+      expect(e.segs.join('了')).toBe(e.sent === 'ex2' ? two.ex2.zh : two.ex.zh);
+    }
+    expect([...seen].sort()).toEqual(['ex', 'ex2']);
+    // When only the second sentence holds the word, that one is used.
+    const second = { ...two, ex: { zh: '我买两张票。' } };
+    for (let k = 0; k < 10; k++) expect(makeExercise('order', second, pool, rng).sent).toBe('ex2');
+  });
+
+  it('works for every card of the grammar deck, with each of its sentences', () => {
     const cs = grammar.topics.flatMap((t, ti) => t.cards.map((c) => ({ ...c, topic: ti })));
     for (const c of cs) {
-      const types = typesFor(c, cs);
-      expect(types, c.zh).toContain('blank');
-      expect(types, c.zh).toContain('listen');
+      expect(c.ex2, c.zh).toBeTruthy();
+      for (const one of [c, { ...c, ex: c.ex2, ex2: undefined }]) {
+        const types = typesFor(one, cs);
+        expect(types, one.ex.zh).toContain('blank');
+        expect(types, one.ex.zh).toContain('listen');
+      }
     }
   });
 });

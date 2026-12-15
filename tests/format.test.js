@@ -28,6 +28,13 @@ describe('parseCard', () => {
     const { card } = parseCard('掌勺 | zhǎngsháo | to cook | 今天谁掌勺？ | Jīntiān shéi zhǎngsháo? | Who is cooking today?');
     expect(card.ex).toEqual({ zh: '今天谁掌勺？', py: 'Jīntiān shéi zhǎngsháo?', en: 'Who is cooking today?' });
   });
+  it('reads a second example sentence after the first one', () => {
+    const { card } = parseCard('会 | huì | can; will | 你会游泳吗？ | Nǐ huì yóuyǒng ma? | Can you swim? | 明天会下雨。 | Míngtiān huì xià yǔ. | It will rain tomorrow.');
+    expect(card.ex).toEqual({ zh: '你会游泳吗？', py: 'Nǐ huì yóuyǒng ma?', en: 'Can you swim?' });
+    expect(card.ex2).toEqual({ zh: '明天会下雨。', py: 'Míngtiān huì xià yǔ.', en: 'It will rain tomorrow.' });
+    // Chinese that follows the first sentence straight away is still part of it.
+    expect(parseCard('好, 很好，, 真的。').card.ex2).toBeUndefined();
+  });
   it('reads notes', () => {
     expect(parseCard('你好 | hello | note: from chapter 2').card.note).toBe('from chapter 2');
   });
@@ -40,7 +47,7 @@ describe('parseText and topicsToText', () => {
   const text = `# Food
 > Things to eat.
 火锅, hot pot
-烤鸭 | kǎoyā | roast duck | 我爱吃烤鸭。 | Wǒ ài chī kǎoyā. | I love roast duck.
+烤鸭 | kǎoyā | roast duck | 我爱吃烤鸭。 | Wǒ ài chī kǎoyā. | I love roast duck. | 北京烤鸭很有名。 | Běijīng kǎoyā hěn yǒumíng. | Peking duck is famous.
 
 # Words
 hello there`;
@@ -67,6 +74,12 @@ describe('normalizeDeck', () => {
   it('orders keys, drops empty fields and empty topics', () => {
     const d = normalizeDeck({ topics: [{ name: 'A', cards: [{ en: 'x' }] }, { cards: [{ zh: ' 你 ', en: 'you', py: '' }] }], about: '', title: 'T', id: 'x' });
     expect(d).toEqual({ id: 'x', title: 'T', topics: [{ name: 'Words', cards: [{ zh: '你', py: '', en: 'you' }] }] });
+  });
+  it('keeps a second example sentence, but only next to a first', () => {
+    const two = { zh: '会', ex: { zh: '你会游泳吗？' }, ex2: { zh: '明天会下雨。', en: 'It will rain.' } };
+    expect(normalizeDeck({ id: 'x', title: 'T', topics: [{ name: 'A', cards: [two] }] }).topics[0].cards[0].ex2).toEqual({ zh: '明天会下雨。', py: '', en: 'It will rain.' });
+    const lone = { zh: '会', ex2: { zh: '明天会下雨。' } };
+    expect(normalizeDeck({ id: 'x', title: 'T', topics: [{ name: 'A', cards: [lone] }] }).topics[0].cards[0].ex2).toBeUndefined();
   });
   it('compares decks by content', () => {
     expect(sameDeck({ title: 'T', id: 'a', topics: [] }, { id: 'a', title: 'T ', topics: [] })).toBe(true);

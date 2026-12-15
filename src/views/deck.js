@@ -11,6 +11,11 @@ import { canSync, pushDeck } from '../sync.js';
 import { dropLocal, hasPic, keepLocal, picHTML } from '../pics.js';
 import { pickPicture } from '../picker.js';
 
+/** A card's first example sentence, or its second when asked for it (an exercise's sent 'ex2', a play key 's2'). */
+const sentenceOf = (c, which) => ((which === 'ex2' || which === 's2') && c.ex2 ? c.ex2 : c.ex);
+/** What a play button reads out: the word ('w') or one of its sentences ('s', 's2'). */
+const sayText = (c, k) => (k === 'w' || !c.ex ? c.zh : sentenceOf(c, k).zh);
+
 export function deckView(id, mode, review) {
   let deck = getDeck(id);
   if (!deck) return missing();
@@ -81,7 +86,9 @@ export function deckView(id, mode, review) {
   });
 
   const wordHTML = (c, i, big) => `<div class="row"><div><p class="${isLong(c) ? 'lz' : 'w'}${big ? ' wbig' : ''}" lang="zh-CN">${esc(c.zh)}</p>${c.py ? `<p class="py">${esc(c.py)}</p>` : ''}${c.en ? `<p class="en">${esc(c.en)}</p>` : ''}</div><button class="play" data-say="${i}:w" aria-label="Play ${esc(c.zh)}">${ICON.play}</button></div>`;
-  const exHTML = (c, i) => c.ex ? `<div class="ex"><div class="row"><div><p class="zh" lang="zh-CN">${esc(c.ex.zh)}</p>${c.ex.py ? `<p class="py">${esc(c.ex.py)}</p>` : ''}${c.ex.en ? `<p class="en">${esc(c.ex.en)}</p>` : ''}</div><button class="play sm" data-say="${i}:s" aria-label="Play the example sentence">${ICON.play}</button></div></div>` : '';
+  // A card has one or two example sentences: c.ex, played as "s", and c.ex2, played as "s2".
+  const oneEx = (s, i, k) => `<div class="row"><div><p class="zh" lang="zh-CN">${esc(s.zh)}</p>${s.py ? `<p class="py">${esc(s.py)}</p>` : ''}${s.en ? `<p class="en">${esc(s.en)}</p>` : ''}</div><button class="play sm" data-say="${i}:${k}" aria-label="Play the example sentence">${ICON.play}</button></div>`;
+  const exHTML = (c, i) => c.ex ? `<div class="ex">${oneEx(c.ex, i, 's')}${c.ex2 ? oneEx(c.ex2, i, 's2') : ''}</div>` : '';
 
   function cardHTML(c, i) {
     const done = learned.has(c.zh);
@@ -154,7 +161,7 @@ ${cv ? flashShell() : `<main class="wrap list">
     const c = cards[i];
     const el = $(`#c${i}`, root);
     if (el) { el.classList.add('on'); el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
-    speak(k === 'w' ? c.zh : c.ex.zh, el && $(`[data-say="${i}:${k}"]`, el), () => setTimeout(step, 450));
+    speak(sayText(c, k), el && $(`[data-say="${i}:${k}"]`, el), () => setTimeout(step, 450));
   }
   const setPlayAll = () => { const b = $('[data-act="play-all"]', root); if (b) b.innerHTML = running ? `${ICON.stop} Stop` : `${ICON.play} Play all`; };
   function stopAll() {
@@ -319,19 +326,20 @@ ${cv ? flashShell() : `<main class="wrap list">
     if (!cur.ex) { exKind.delete(i); return false; }
     const c = cards[i];
     const { ex, done, ok, picked, placed } = cur;
+    const sen = sentenceOf(c, ex.sent); // the example sentence this exercise was made from
     const choices = () => `<div class="choices">${ex.choices.map((ch, k) => `<button class="choice${done ? (ch === ex.answer ? ' ok' : k === picked ? ' no' : '') : ''}" data-pick="${k}"${done ? ' aria-disabled="true"' : ''}${ex.type === 'tones' ? '' : ' lang="zh-CN"'}><span class="kn" aria-hidden="true">${k + 1}</span>${esc(ch)}</button>`).join('')}</div>`;
     let body = '';
     if (ex.type === 'blank' || ex.type === 'listen') {
       // One blank per part: a pattern like 因为…所以… has two.
       const gap = (k) => (done ? `<b class="fillw${ok ? '' : ' no'}">${esc(ex.parts[k])}</b>` : '<span class="gapw">＿＿</span>');
       body = ex.type === 'listen' && !done
-        ? `<div class="front"><button class="play big" data-say="${i}:s" aria-label="Play the sentence">${ICON.play}</button><p class="tap">Listen, then pick the ${ex.parts.length > 1 ? 'pattern' : 'word'} you heard.</p></div>`
-        : `<p class="exs" lang="zh-CN">${ex.segs.map((s, k) => esc(s) + (k < ex.parts.length ? gap(k) : '')).join('')}</p>${done ? '' : `<p class="tap">${c.ex.en ? esc(c.ex.en) : 'Pick the missing word.'}</p>`}`;
+        ? `<div class="front"><button class="play big" data-say="${i}:${ex.sent === 'ex2' ? 's2' : 's'}" aria-label="Play the sentence">${ICON.play}</button><p class="tap">Listen, then pick the ${ex.parts.length > 1 ? 'pattern' : 'word'} you heard.</p></div>`
+        : `<p class="exs" lang="zh-CN">${ex.segs.map((s, k) => esc(s) + (k < ex.parts.length ? gap(k) : '')).join('')}</p>${done ? '' : `<p class="tap">${sen.en ? esc(sen.en) : 'Pick the missing word.'}</p>`}`;
       body += choices();
     } else if (ex.type === 'tones') {
       body = `<div class="front"><div class="tword"><p class="fw" lang="zh-CN">${esc(c.zh)}</p>${noVoice() ? '' : `<button class="play" data-say="${i}:w" aria-label="Play ${esc(c.zh)}" title="Listen">${ICON.play}</button>`}</div>${c.en ? `<p class="en">${esc(c.en)}</p>` : ''}<p class="tap">${noVoice() ? 'Which pinyin is right?' : 'Listen, then pick the right pinyin.'}</p></div>${choices()}`;
     } else {
-      body = `${c.ex.en ? `<p class="exen">${esc(c.ex.en)}</p>` : ''}<div class="wline${done ? (ok ? ' ok' : ' no') : ''}" lang="zh-CN" aria-label="Your sentence">${placed.map((t, k) => `<button class="wt" data-untile="${k}"${done ? ' aria-disabled="true"' : ''}>${esc(ex.tiles[t])}</button>`).join('')}${done ? esc(ex.end) : ''}</div><div class="wtiles" lang="zh-CN">${ex.tiles.map((t, k) => (placed.includes(k) ? '' : `<button class="wt" data-tile="${k}">${esc(t)}</button>`)).join('')}</div>${done ? '' : '<p class="tap">Tap the words in order. Tap a placed word to send it back.</p>'}`;
+      body = `${sen.en ? `<p class="exen">${esc(sen.en)}</p>` : ''}<div class="wline${done ? (ok ? ' ok' : ' no') : ''}" lang="zh-CN" aria-label="Your sentence">${placed.map((t, k) => `<button class="wt" data-untile="${k}"${done ? ' aria-disabled="true"' : ''}>${esc(ex.tiles[t])}</button>`).join('')}${done ? esc(ex.end) : ''}</div><div class="wtiles" lang="zh-CN">${ex.tiles.map((t, k) => (placed.includes(k) ? '' : `<button class="wt" data-tile="${k}">${esc(t)}</button>`)).join('')}</div>${done ? '' : '<p class="tap">Tap the words in order. Tap a placed word to send it back.</p>'}`;
     }
     const verdict = done ? `<p class="verdict${ok ? '' : ' no'}">${ok ? `${ICON.check} Right` : picked === -1 ? 'Here it is' : 'Not quite'}</p>${wordHTML(c, i)}${ex.type === 'tones' ? '' : exHTML(c, i)}` : '';
     const tag = `<span class="stag">${NAMES[ex.type]}</span>`;
@@ -347,7 +355,7 @@ ${cv ? flashShell() : `<main class="wrap list">
     navigator.vibrate?.(ok ? 12 : [20, 40, 20]);
     renderFlash();
     const c = cards[cur.i];
-    if (prefs.auto) speak(cur.ex.type === 'tones' || !c.ex ? c.zh : c.ex.zh, null);
+    if (prefs.auto) speak(cur.ex.type === 'tones' || !c.ex ? c.zh : sentenceOf(c, cur.ex.sent).zh, null);
   }
 
   function exNext() {
@@ -402,7 +410,7 @@ ${cv ? flashShell() : `<main class="wrap list">
   function showCard() {
     renderFlash();
     if (onExercise()) {
-      if (prefs.auto && cur?.ex?.type === 'listen' && !cur.done) speak(cards[order[pos]].ex.zh, $('.exq .big', root));
+      if (prefs.auto && cur?.ex?.type === 'listen' && !cur.done) speak(sentenceOf(cards[order[pos]], cur.ex.sent).zh, $('.exq .big', root));
       if (prefs.auto && cur?.ex?.type === 'tones' && !cur.done) speak(cards[order[pos]].zh, $('.exq .tword .play', root));
       return;
     }
@@ -537,8 +545,7 @@ ${cv ? flashShell() : `<main class="wrap list">
       if (b.dataset.say) {
         stopAll();
         const [i, k] = b.dataset.say.split(':');
-        const c = cards[+i];
-        speak(k === 'w' ? c.zh : c.ex.zh, b);
+        speak(sayText(cards[+i], k), b);
         return;
       }
       if (b.dataset.rec) return toggleRecord(b.dataset.rec);
@@ -586,7 +593,7 @@ ${cv ? flashShell() : `<main class="wrap list">
         case 'pics': prefs.pics = !prefs.pics; savePrefs(); keepScroll(render); return;
         case 'play-all':
           if (running) { stopAll(); return; }
-          queue = visible().flatMap(([c, i]) => (c.ex ? [[i, 'w'], [i, 's']] : [[i, 'w']]));
+          queue = visible().flatMap(([c, i]) => [[i, 'w'], ...(c.ex ? [[i, 's']] : []), ...(c.ex && c.ex2 ? [[i, 's2']] : [])]);
           qi = 0; running = true; setPlayAll(); step();
           return;
         case 'skip': prefs.skip = !prefs.skip; savePrefs(); build(); render(); showCard(); return;

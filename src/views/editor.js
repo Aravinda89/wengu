@@ -47,7 +47,7 @@ export function editorView(id) {
   function preview() {
     const { topics, errors } = parseText(form().elements.cards.value);
     const cards = topics.flatMap((t) => t.cards);
-    const noPy = cards.filter((c) => !c.py || (c.ex && !c.ex.py)).length;
+    const noPy = cards.filter((c) => !c.py || (c.ex && !c.ex.py) || (c.ex2 && !c.ex2.py)).length;
     const noEn = cards.filter((c) => !c.en).length;
     $('#sum', root).innerHTML = cards.length
       ? `${plural(topics.length, 'topic')} · ${plural(cards.length, 'card')}${noPy ? ` · <b>${noPy} without pinyin</b>` : ''}${noEn ? ` · <b>${noEn} without a meaning</b>` : ''}`
@@ -67,6 +67,7 @@ export function editorView(id) {
       for (const c of topics.flatMap((t) => t.cards)) {
         if (!c.py) { c.py = await autoPinyin(c.zh); n++; }
         if (c.ex && !c.ex.py) { c.ex.py = await autoPinyin(c.ex.zh); n++; }
+        if (c.ex2 && !c.ex2.py) { c.ex2.py = await autoPinyin(c.ex2.zh); n++; }
       }
       const f = form();
       if (!val('pinyin') && val('title')) { f.elements.pinyin.value = await autoPinyin(val('title')); n++; }
