@@ -1,0 +1,57 @@
+{
+  "id": "pegasus-3",
+  "title": "飞驰人生3",
+  "pinyin": "Fēichí Rénshēng 3",
+  "english": "Pegasus 3",
+  "source": "Pegasus 3 (2026)",
+  "about": "26 words from the world of the film: Zhang Chi builds a Chinese team for a new Asian rally, and people race against smart cars. The words were chosen from the film's story, not taken from its dialogue, and the example sentences were written for practice.",
+  "added": "2026-12-15",
+  "topics": [
+    {
+      "name": "The team",
+      "cards": [
+        { "zh": "车队", "py": "chēduì", "en": "racing team", "ex": { "zh": "他要组建一支中国车队。", "py": "Tā yào zǔjiàn yì zhī Zhōngguó chēduì.", "en": "He wants to put together a Chinese team." } },
+        { "zh": "组建", "py": "zǔjiàn", "en": "to form, set up", "ex": { "zh": "组建一支车队需要很多钱。", "py": "Zǔjiàn yì zhī chēduì xūyào hěn duō qián.", "en": "Setting up a team takes a lot of money." } },
+        { "zh": "选拔", "py": "xuǎnbá", "en": "trials, selection", "ex": { "zh": "只有通过选拔的车手才能进车队。", "py": "Zhǐyǒu tōngguò xuǎnbá de chēshǒu cái néng jìn chēduì.", "en": "Only drivers who pass the trials get on the team." } },
+        { "zh": "教练", "py": "jiàoliàn", "en": "coach", "ex": { "zh": "这一次，他不只是车手，还是教练。", "py": "Zhè yí cì, tā bù zhǐ shì chēshǒu, hái shì jiàoliàn.", "en": "This time he's not just a driver, he's the coach too." } },
+        { "zh": "队友", "py": "duìyǒu", "en": "teammate", "ex": { "zh": "比赛的时候，队友之间要互相帮助。", "py": "Bǐsài de shíhou, duìyǒu zhījiān yào hùxiāng bāngzhù.", "en": "In a race, teammates have to help each other." } },
+        { "zh": "配合", "py": "pèihé", "en": "to work together", "ex": { "zh": "车手和领航员必须配合好。", "py": "Chēshǒu hé lǐnghángyuán bìxū pèihé hǎo.", "en": "The driver and co-driver have to work well together." } },
+        { "zh": "领航员", "py": "lǐnghángyuán", "en": "co-driver (reads the pace notes)", "ex": { "zh": "领航员负责读路书。", "py": "Lǐnghángyuán fùzé dú lùshū.", "en": "The co-driver's job is to read the pace notes." } }
+      ]
+    },
+    {
+      "name": "The race",
+      "cards": [
+        { "zh": "拉力赛", "py": "lālìsài", "en": "rally", "ex": { "zh": "这是亚洲最难的拉力赛之一。", "py": "Zhè shì Yàzhōu zuì nán de lālìsài zhī yī.", "en": "This is one of the hardest rallies in Asia." } },
+        { "zh": "冲刺", "py": "chōngcì", "en": "to sprint; the final push", "ex": { "zh": "最后一百米，大家都在冲刺。", "py": "Zuìhòu yìbǎi mǐ, dàjiā dōu zài chōngcì.", "en": "In the last hundred metres, everyone is going flat out." } },
+        { "zh": "极限", "py": "jíxiàn", "en": "the limit", "ex": { "zh": "赛车已经开到了极限。", "py": "Sàichē yǐjīng kāi dào le jíxiàn.", "en": "The car is already at its limit." } },
+        { "zh": "对手", "py": "duìshǒu", "en": "opponent, rival", "ex": { "zh": "这次的对手来自国外。", "py": "Zhè cì de duìshǒu láizì guówài.", "en": "This time the opponents are from abroad." } },
+        { "zh": "冠军", "py": "guànjūn", "en": "champion", "ex": { "zh": "谁会是今年的冠军？", "py": "Shéi huì shì jīnnián de guànjūn?", "en": "Who will be this year's champion?" } },
+        { "zh": "尾流", "py": "wěiliú", "en": "slipstream", "ex": { "zh": "跟在别人的尾流里，车会跑得更快。", "py": "Gēn zài biérén de wěiliú lǐ, chē huì pǎo de gèng kuài.", "en": "In someone else's slipstream, your car goes faster." } }
+      ]
+    },
+    {
+      "name": "The car",
+      "cards": [
+        { "zh": "涡轮", "py": "wōlún", "en": "turbo", "ex": { "zh": "比赛还没结束，涡轮就坏了。", "py": "Bǐsài hái méi jiéshù, wōlún jiù huài le.", "en": "The turbo broke before the race was over." } },
+        { "zh": "引擎盖", "py": "yǐnqínggài", "en": "bonnet (hood)", "ex": { "zh": "车开得太猛，引擎盖都飞起来了。", "py": "Chē kāi de tài měng, yǐnqínggài dōu fēi qǐlai le.", "en": "He drove so hard the bonnet flew up." } },
+        { "zh": "发动机", "py": "fādòngjī", "en": "engine", "ex": { "zh": "发动机的声音听起来不太对。", "py": "Fādòngjī de shēngyīn tīng qǐlai bú tài duì.", "en": "The engine doesn't sound right." } },
+        { "zh": "轮胎", "py": "lúntāi", "en": "tyre", "ex": { "zh": "路上都是石头，轮胎很容易坏。", "py": "Lù shang dōu shì shítou, lúntāi hěn róngyì huài.", "en": "The road is all rocks; tyres break easily." } },
+        { "zh": "芯片", "py": "xīnpiàn", "en": "chip", "ex": { "zh": "这辆车装了最新的智能芯片。", "py": "Zhè liàng chē zhuāng le zuì xīn de zhìnéng xīnpiàn.", "en": "This car has the newest smart chip." } },
+        { "zh": "智能", "py": "zhìnéng", "en": "smart, intelligent", "ex": { "zh": "现在的汽车越来越智能了。", "py": "Xiànzài de qìchē yuèláiyuè zhìnéng le.", "en": "Cars keep getting smarter." } },
+        { "zh": "辅助驾驶", "py": "fǔzhù jiàshǐ", "en": "driver assistance", "ex": { "zh": "有了辅助驾驶，开车轻松多了。", "py": "Yǒu le fǔzhù jiàshǐ, kāichē qīngsōng duō le.", "en": "With driver assistance, driving is much easier." } },
+        { "zh": "人工智能", "py": "réngōng zhìnéng", "en": "AI", "ex": { "zh": "人和人工智能比赛，谁会赢？", "py": "Rén hé réngōng zhìnéng bǐsài, shéi huì yíng?", "en": "If people race against AI, who wins?" } }
+      ]
+    },
+    {
+      "name": "Everyday talk",
+      "cards": [
+        { "zh": "手搓", "py": "shǒucuō", "en": "(slang) made or done by hand, no machines", "ex": { "zh": "他没靠电脑，全是手搓出来的。", "py": "Tā méi kào diànnǎo, quán shì shǒucuō chūlai de.", "en": "He didn't rely on computers; he did it all by hand." } },
+        { "zh": "挽尊", "py": "wǎnzūn", "en": "(slang) to save face", "ex": { "zh": "输了比赛，他开个玩笑给自己挽尊。", "py": "Shū le bǐsài, tā kāi ge wánxiào gěi zìjǐ wǎnzūn.", "en": "After losing, he made a joke to save face." } },
+        { "zh": "中年", "py": "zhōngnián", "en": "middle age", "ex": { "zh": "人到中年，他还想再拼一次。", "py": "Rén dào zhōngnián, tā hái xiǎng zài pīn yí cì.", "en": "In middle age, he still wants one more go." } },
+        { "zh": "稳住", "py": "wěnzhù", "en": "steady! keep calm", "ex": { "zh": "稳住，别慌！", "py": "Wěnzhù, bié huāng!", "en": "Steady, don't panic!" } },
+        { "zh": "加油", "py": "jiāyóu", "en": "come on! (cheering); to refuel", "ex": { "zh": "观众都在给中国车队加油。", "py": "Guānzhòng dōu zài gěi Zhōngguó chēduì jiāyóu.", "en": "The crowd is cheering on the Chinese team." } }
+      ]
+    }
+  ]
+}
