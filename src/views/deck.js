@@ -322,10 +322,11 @@ ${cv ? flashShell() : `<main class="wrap list">
     const choices = () => `<div class="choices">${ex.choices.map((ch, k) => `<button class="choice${done ? (ch === ex.answer ? ' ok' : k === picked ? ' no' : '') : ''}" data-pick="${k}"${done ? ' aria-disabled="true"' : ''}${ex.type === 'tones' ? '' : ' lang="zh-CN"'}><span class="kn" aria-hidden="true">${k + 1}</span>${esc(ch)}</button>`).join('')}</div>`;
     let body = '';
     if (ex.type === 'blank' || ex.type === 'listen') {
-      const gap = done ? `<b class="fillw${ok ? '' : ' no'}">${esc(ex.answer)}</b>` : '<span class="gapw">＿＿</span>';
+      // One blank per part: a pattern like 因为…所以… has two.
+      const gap = (k) => (done ? `<b class="fillw${ok ? '' : ' no'}">${esc(ex.parts[k])}</b>` : '<span class="gapw">＿＿</span>');
       body = ex.type === 'listen' && !done
-        ? `<div class="front"><button class="play big" data-say="${i}:s" aria-label="Play the sentence">${ICON.play}</button><p class="tap">Listen, then pick the word you heard.</p></div>`
-        : `<p class="exs" lang="zh-CN">${esc(ex.before)}${gap}${esc(ex.after)}</p>${done ? '' : `<p class="tap">${c.ex.en ? esc(c.ex.en) : 'Pick the missing word.'}</p>`}`;
+        ? `<div class="front"><button class="play big" data-say="${i}:s" aria-label="Play the sentence">${ICON.play}</button><p class="tap">Listen, then pick the ${ex.parts.length > 1 ? 'pattern' : 'word'} you heard.</p></div>`
+        : `<p class="exs" lang="zh-CN">${ex.segs.map((s, k) => esc(s) + (k < ex.parts.length ? gap(k) : '')).join('')}</p>${done ? '' : `<p class="tap">${c.ex.en ? esc(c.ex.en) : 'Pick the missing word.'}</p>`}`;
       body += choices();
     } else if (ex.type === 'tones') {
       body = `<div class="front"><div class="tword"><p class="fw" lang="zh-CN">${esc(c.zh)}</p>${noVoice() ? '' : `<button class="play" data-say="${i}:w" aria-label="Play ${esc(c.zh)}" title="Listen">${ICON.play}</button>`}</div>${c.en ? `<p class="en">${esc(c.en)}</p>` : ''}<p class="tap">${noVoice() ? 'Which pinyin is right?' : 'Listen, then pick the right pinyin.'}</p></div>${choices()}`;

@@ -19,16 +19,35 @@ export function shuffle(a, rng = Math.random) {
   return b;
 }
 
-/** Does the example sentence hold the word itself, so it can be blanked out? */
-const inSentence = (c) => !!(c.ex?.zh && c.zh && c.ex.zh.includes(c.zh) && c.ex.zh !== c.zh);
+/** A word's parts: a grammar pattern like 因为…所以… comes in two, every other word in one. */
+export const partsOf = (zh = '') => zh.split('…').filter(Boolean);
+
+/** Where each part of a word starts in a sentence, in order, or null if they aren't all there. */
+export function findParts(sentence, parts) {
+  if (!parts.length) return null;
+  const at = [];
+  let from = 0;
+  for (const p of parts) {
+    const k = sentence.indexOf(p, from);
+    if (k < 0) return null;
+    at.push(k);
+    from = k + p.length;
+  }
+  return at;
+}
+
+/** Does the example sentence hold the word itself (every part of a pattern), so it can be blanked out? */
+const inSentence = (c) => !!(c.ex?.zh && c.zh && c.ex.zh !== c.zh && findParts(c.ex.zh, partsOf(c.zh)));
 
 /**
  * Three other words of the deck to choose from: same topic first, then of a
  * similar length, never a word that would also fit because it is in the sentence.
+ * A two-part pattern is only offered against other two-part patterns.
  */
 export function distractors(card, cards, n = 3, rng = Math.random) {
   const sentence = card.ex?.zh || '';
-  const pool = cards.filter((c) => c.zh !== card.zh && len(c.zh) <= 8 && !sentence.includes(c.zh));
+  const parts = partsOf(card.zh).length;
+  const pool = cards.filter((c) => c.zh !== card.zh && len(c.zh) <= 8 && partsOf(c.zh).length === parts && !findParts(sentence, partsOf(c.zh)));
   const score = (c) => (c.topic === card.topic ? 0 : 2) + Math.min(2, Math.abs(len(c.zh) - len(card.zh)));
   const ranked = shuffle(pool, rng).sort((a, b) => score(a) - score(b));
   const out = [];
@@ -40,13 +59,21 @@ function choiceExercise(type, card, cards, rng) {
   if (!inSentence(card)) return null;
   const others = distractors(card, cards, 3, rng);
   if (others.length < 2) return null;
-  const at = card.ex.zh.indexOf(card.zh);
+  // The sentence around each blank: one blank per part of the word.
+  const parts = partsOf(card.zh);
+  const at = findParts(card.ex.zh, parts);
+  const segs = [];
+  let from = 0;
+  parts.forEach((p, k) => { segs.push(card.ex.zh.slice(from, at[k])); from = at[k] + p.length; });
+  segs.push(card.ex.zh.slice(from));
   return {
     type,
     answer: card.zh,
+    parts,
     choices: shuffle([card.zh, ...others], rng),
-    before: card.ex.zh.slice(0, at),
-    after: card.ex.zh.slice(at + card.zh.length),
+    segs,
+    before: segs[0],
+    after: segs[segs.length - 1],
   };
 }
 
@@ -108,31 +135,43 @@ function words(text) {
   return out;
 }
 
-/** The sentence as 3 to 8 tiles, the card's word always one tile; null if it can't be done. */
+/** The sentence as 3 to 8 tiles, the card's word (each part of a pattern) always one tile; null if it can't be done. */
 export function tilesOf(card) {
   if (!inSentence(card)) return null;
   const s = card.ex.zh.trim();
   const end = s.match(END)?.[0] || '';
   const body = s.slice(0, s.length - end.length);
-  const at = body.indexOf(card.zh);
-  if (at < 0) return null;
-  const before = words(body.slice(0, at));
-  const after = words(body.slice(at + card.zh.length));
-  // Punctuation or a particle right after the word stays with it.
-  let word = card.zh;
-  if (after.length && (PUNCT.test([...after[0]][0]) || PARTICLE.test(after[0]))) {
-    const lead = PARTICLE.test(after[0]) ? after[0] : after[0].match(/^[\p{P}\s]+/u)[0];
-    word += lead;
-    after[0] = after[0].slice(lead.length);
-    if (!after[0]) after.shift();
-  }
-  const tiles = [...before, word, ...after];
-  // Too many tiles: join the shortest neighbours, never into the word's tile.
+  const parts = partsOf(card.zh);
+  const at = findParts(body, parts);
+  if (!at) return null;
+  // The words between the parts: before the first, between each, after the last.
+  const runs = [];
+  let from = 0;
+  parts.forEach((p, k) => { runs.push(words(body.slice(from, at[k]))); from = at[k] + p.length; });
+  runs.push(words(body.slice(from)));
+  const tiles = [];
+  const keep = new Set();
+  parts.forEach((p, k) => {
+    tiles.push(...runs[k]);
+    // Punctuation or a particle right after a part stays with it.
+    let word = p;
+    const next = runs[k + 1];
+    if (next.length && (PUNCT.test([...next[0]][0]) || PARTICLE.test(next[0]))) {
+      const lead = PARTICLE.test(next[0]) ? next[0] : next[0].match(/^[\p{P}\s]+/u)[0];
+      word += lead;
+      next[0] = next[0].slice(lead.length);
+      if (!next[0]) next.shift();
+    }
+    keep.add(word);
+    tiles.push(word);
+  });
+  tiles.push(...runs[parts.length]);
+  // Too many tiles: join the shortest neighbours, never into the word's tiles.
   while (tiles.length > 8) {
     let best = -1;
     let size = Infinity;
     for (let k = 0; k < tiles.length - 1; k++) {
-      if (tiles[k] === word || tiles[k + 1] === word) continue;
+      if (keep.has(tiles[k]) || keep.has(tiles[k + 1])) continue;
       const n = len(tiles[k]) + len(tiles[k + 1]);
       if (n < size) { size = n; best = k; }
     }

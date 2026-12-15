@@ -1,0 +1,150 @@
+{
+  "id": "everyday-grammar",
+  "title": "汉语语法",
+  "pinyin": "Hànyǔ yǔfǎ",
+  "english": "Everyday Chinese grammar",
+  "source": "Grammar for daily life",
+  "about": "94 grammar patterns you will use every day: about food, shopping, travel, work, family and plans. Each card is one pattern, and its sentence shows it at work. A pattern with … comes in two parts, like 因为…所以…: in fill in the blank you fill both.",
+  "added": "2026-12-15",
+  "topics": [
+    {
+      "name": "The basics",
+      "cards": [
+        { "zh": "是", "py": "shì", "en": "to be (joins two nouns)", "ex": { "zh": "我是老师。", "py": "Wǒ shì lǎoshī.", "en": "I'm a teacher." }, "note": "Never before an adjective: say 我很累, not 我是累." },
+        { "zh": "有", "py": "yǒu", "en": "to have; there is", "ex": { "zh": "楼下有一家超市。", "py": "Lóu xià yǒu yì jiā chāoshì.", "en": "There's a supermarket downstairs." }, "note": "Its 'not' is always 没有, never 不有." },
+        { "zh": "在", "py": "zài", "en": "to be at; at (a place, before the verb)", "ex": { "zh": "我在银行工作。", "py": "Wǒ zài yínháng gōngzuò.", "en": "I work at a bank." }, "note": "The place comes before the verb, not after it as in English." },
+        { "zh": "的", "py": "de", "en": "'s; joins a describing word to a noun", "ex": { "zh": "这是我的手机。", "py": "Zhè shì wǒ de shǒujī.", "en": "This is my phone." }, "note": "Often left out for family and close people: 我妈妈 (my mum)." },
+        { "zh": "很", "py": "hěn", "en": "joins a subject to an adjective (often not 'very')", "ex": { "zh": "今天很热。", "py": "Jīntiān hěn rè.", "en": "It's hot today." }, "note": "Without 很, 今天热 sounds like a comparison: today is the hot one." },
+        { "zh": "不", "py": "bù", "en": "not (now, habits, the future)", "ex": { "zh": "我不喝咖啡。", "py": "Wǒ bù hē kāfēi.", "en": "I don't drink coffee." }, "note": "Before a 4th tone it is said bú: 不是 bú shì." },
+        { "zh": "没", "py": "méi", "en": "didn't; don't have (没有)", "ex": { "zh": "我昨天没去上班。", "py": "Wǒ zuótiān méi qù shàngbān.", "en": "I didn't go to work yesterday." }, "note": "For the past, use 没, not 不." },
+        { "zh": "也", "py": "yě", "en": "also, too (before the verb)", "ex": { "zh": "我也想去。", "py": "Wǒ yě xiǎng qù.", "en": "I want to go too." } },
+        { "zh": "都", "py": "dōu", "en": "all, both (before the verb)", "ex": { "zh": "我们都是学生。", "py": "Wǒmen dōu shì xuésheng.", "en": "We're all students." } },
+        { "zh": "个", "py": "gè", "en": "the everyday measure word: number + 个 + noun", "ex": { "zh": "我想买一个包。", "py": "Wǒ xiǎng mǎi yí ge bāo.", "en": "I want to buy a bag." }, "note": "A number always needs a measure word before the noun. When unsure, 个 usually works." }
+      ]
+    },
+    {
+      "name": "Time",
+      "cards": [
+        { "zh": "了", "py": "le", "en": "the action is done; something has changed", "ex": { "zh": "我买了两张票。", "py": "Wǒ mǎi le liǎng zhāng piào.", "en": "I bought two tickets." }, "note": "At the end of a sentence it shows a change: 下雨了 (it's started to rain)." },
+        { "zh": "过", "py": "guo", "en": "have ever done (an experience)", "ex": { "zh": "你去过北京吗？", "py": "Nǐ qù guo Běijīng ma?", "en": "Have you ever been to Beijing?" } },
+        { "zh": "着", "py": "zhe", "en": "a state that goes on", "ex": { "zh": "他穿着一件白衬衫。", "py": "Tā chuān zhe yí jiàn bái chènshān.", "en": "He's wearing a white shirt." } },
+        { "zh": "正在", "py": "zhèngzài", "en": "in the middle of doing, right now", "ex": { "zh": "我正在做饭，等一下。", "py": "Wǒ zhèngzài zuò fàn, děng yíxià.", "en": "I'm cooking, hang on." } },
+        { "zh": "快…了", "py": "kuài…le", "en": "about to happen", "ex": { "zh": "快下雨了。", "py": "Kuài xià yǔ le.", "en": "It's about to rain." } },
+        { "zh": "已经", "py": "yǐjīng", "en": "already", "ex": { "zh": "他已经下班了。", "py": "Tā yǐjīng xiàbān le.", "en": "He's already left work." } },
+        { "zh": "还没", "py": "hái méi", "en": "not yet", "ex": { "zh": "我还没吃饭。", "py": "Wǒ hái méi chī fàn.", "en": "I haven't eaten yet." } },
+        { "zh": "才", "py": "cái", "en": "not until; later than expected", "ex": { "zh": "他十点才起床。", "py": "Tā shí diǎn cái qǐchuáng.", "en": "He didn't get up until ten." } },
+        { "zh": "的时候", "py": "de shíhou", "en": "when, while", "ex": { "zh": "我小的时候住在上海。", "py": "Wǒ xiǎo de shíhou zhù zài Shànghǎi.", "en": "When I was little I lived in Shanghai." } },
+        { "zh": "以前", "py": "yǐqián", "en": "before; in the past", "ex": { "zh": "睡觉以前，我喜欢看书。", "py": "Shuìjiào yǐqián, wǒ xǐhuan kàn shū.", "en": "Before I go to sleep, I like to read." } },
+        { "zh": "以后", "py": "yǐhòu", "en": "after; in the future", "ex": { "zh": "下班以后，我们去吃饭吧。", "py": "Xiàbān yǐhòu, wǒmen qù chī fàn ba.", "en": "After work, let's go and eat." } }
+      ]
+    },
+    {
+      "name": "Asking questions",
+      "cards": [
+        { "zh": "吗", "py": "ma", "en": "turns a statement into a yes/no question", "ex": { "zh": "你饿吗？", "py": "Nǐ è ma?", "en": "Are you hungry?" } },
+        { "zh": "呢", "py": "ne", "en": "and you? what about …?", "ex": { "zh": "我很好，你呢？", "py": "Wǒ hěn hǎo, nǐ ne?", "en": "I'm fine, and you?" } },
+        { "zh": "什么", "py": "shénme", "en": "what", "ex": { "zh": "你叫什么名字？", "py": "Nǐ jiào shénme míngzi?", "en": "What's your name?" }, "note": "A question word sits where the answer will go: 你叫什么? 我叫小王." },
+        { "zh": "谁", "py": "shéi", "en": "who; whose (谁的)", "ex": { "zh": "这是谁的包？", "py": "Zhè shì shéi de bāo?", "en": "Whose bag is this?" } },
+        { "zh": "哪儿", "py": "nǎr", "en": "where", "ex": { "zh": "洗手间在哪儿？", "py": "Xǐshǒujiān zài nǎr?", "en": "Where's the toilet?" } },
+        { "zh": "几", "py": "jǐ", "en": "how many (small numbers); what number", "ex": { "zh": "现在几点？", "py": "Xiànzài jǐ diǎn?", "en": "What time is it?" } },
+        { "zh": "多少", "py": "duōshao", "en": "how many, how much", "ex": { "zh": "这个多少钱？", "py": "Zhège duōshao qián?", "en": "How much is this?" } },
+        { "zh": "怎么", "py": "zěnme", "en": "how (to do something)", "ex": { "zh": "去火车站怎么走？", "py": "Qù huǒchēzhàn zěnme zǒu?", "en": "How do I get to the train station?" } },
+        { "zh": "为什么", "py": "wèishénme", "en": "why", "ex": { "zh": "我不知道他为什么生气。", "py": "Wǒ bù zhīdào tā wèishénme shēngqì.", "en": "I don't know why he's angry." } },
+        { "zh": "怎么样", "py": "zěnmeyàng", "en": "how is it? what's it like?", "ex": { "zh": "这家饭馆怎么样？", "py": "Zhè jiā fànguǎn zěnmeyàng?", "en": "What's this restaurant like?" } },
+        { "zh": "是不是", "py": "shì bu shì", "en": "verb + 不 + verb: asks yes or no", "ex": { "zh": "你是不是累了？", "py": "Nǐ shì bu shì lèi le?", "en": "Are you tired?" }, "note": "Any verb works this way: 去不去, 好不好, 有没有." },
+        { "zh": "难道", "py": "nándào", "en": "surely not …? (surprise)", "ex": { "zh": "难道你忘了吗？", "py": "Nándào nǐ wàng le ma?", "en": "Don't tell me you forgot!" } }
+      ]
+    },
+    {
+      "name": "Comparing",
+      "cards": [
+        { "zh": "比", "py": "bǐ", "en": "A 比 B + adjective: A is more … than B", "ex": { "zh": "今天比昨天冷。", "py": "Jīntiān bǐ zuótiān lěng.", "en": "Today is colder than yesterday." }, "note": "No 很 here: say 比昨天冷, not 比昨天很冷." },
+        { "zh": "没有…那么", "py": "méiyǒu…nàme", "en": "A isn't as … as B", "ex": { "zh": "我的房间没有你的那么大。", "py": "Wǒ de fángjiān méiyǒu nǐ de nàme dà.", "en": "My room isn't as big as yours." } },
+        { "zh": "跟…一样", "py": "gēn…yíyàng", "en": "as … as; the same as", "ex": { "zh": "我跟我哥哥一样高。", "py": "Wǒ gēn wǒ gēge yíyàng gāo.", "en": "I'm as tall as my older brother." } },
+        { "zh": "更", "py": "gèng", "en": "even more", "ex": { "zh": "这件更好看。", "py": "Zhè jiàn gèng hǎokàn.", "en": "This one looks even better." } },
+        { "zh": "最", "py": "zuì", "en": "the most", "ex": { "zh": "你最喜欢吃什么？", "py": "Nǐ zuì xǐhuan chī shénme?", "en": "What do you like to eat most?" } },
+        { "zh": "越来越", "py": "yuèláiyuè", "en": "more and more", "ex": { "zh": "天气越来越冷了。", "py": "Tiānqì yuèláiyuè lěng le.", "en": "It's getting colder and colder." } },
+        { "zh": "越…越…", "py": "yuè…yuè…", "en": "the more …, the more …", "ex": { "zh": "这本书越看越有意思。", "py": "Zhè běn shū yuè kàn yuè yǒu yìsi.", "en": "The more I read this book, the more interesting it gets." } },
+        { "zh": "一点儿", "py": "yìdiǎnr", "en": "adjective + 一点儿: a bit more …", "ex": { "zh": "能便宜一点儿吗？", "py": "Néng piányi yìdiǎnr ma?", "en": "Could you make it a bit cheaper?" } },
+        { "zh": "有点儿", "py": "yǒudiǎnr", "en": "有点儿 + adjective: a bit too … (often a complaint)", "ex": { "zh": "我有点儿累。", "py": "Wǒ yǒudiǎnr lèi.", "en": "I'm a bit tired." } },
+        { "zh": "太…了", "py": "tài…le", "en": "too …; so …!", "ex": { "zh": "太贵了！", "py": "Tài guì le!", "en": "That's too expensive!" } }
+      ]
+    },
+    {
+      "name": "Can, want, must",
+      "cards": [
+        { "zh": "会", "py": "huì", "en": "can (a learned skill); will (likely)", "ex": { "zh": "她会开车，但是今天喝酒了，不能开。", "py": "Tā huì kāichē, dànshì jīntiān hē jiǔ le, bù néng kāi.", "en": "She can drive, but she's been drinking today, so she can't." }, "note": "It also means 'will' for something likely: 明天会下雨 (it'll rain tomorrow)." },
+        { "zh": "能", "py": "néng", "en": "can (able to; things allow it)", "ex": { "zh": "我明天有事，不能来。", "py": "Wǒ míngtiān yǒu shì, bù néng lái.", "en": "I've got something on tomorrow, so I can't come." } },
+        { "zh": "可以", "py": "kěyǐ", "en": "may; it's OK to; you could", "ex": { "zh": "你可以问问老师。", "py": "Nǐ kěyǐ wènwen lǎoshī.", "en": "You could ask the teacher." }, "note": "To ask if something is allowed: 这里可以拍照吗? (Can I take photos here?)" },
+        { "zh": "想", "py": "xiǎng", "en": "would like to; to miss", "ex": { "zh": "我想去中国旅游，但是没有时间。", "py": "Wǒ xiǎng qù Zhōngguó lǚyóu, dànshì méiyǒu shíjiān.", "en": "I'd like to travel to China, but I don't have the time." } },
+        { "zh": "要", "py": "yào", "en": "want (a thing); going to; need to", "ex": { "zh": "我要一碗牛肉面。", "py": "Wǒ yào yì wǎn niúròu miàn.", "en": "I'll have a bowl of beef noodles." } },
+        { "zh": "必须", "py": "bìxū", "en": "must", "ex": { "zh": "坐飞机必须带护照。", "py": "Zuò fēijī bìxū dài hùzhào.", "en": "You must bring your passport to fly." }, "note": "In speech people also say 得 děi: 我得走了 (I have to go)." },
+        { "zh": "应该", "py": "yīnggāi", "en": "should", "ex": { "zh": "你应该多喝水。", "py": "Nǐ yīnggāi duō hē shuǐ.", "en": "You should drink more water." } },
+        { "zh": "不用", "py": "búyòng", "en": "no need to", "ex": { "zh": "你不用来接我。", "py": "Nǐ búyòng lái jiē wǒ.", "en": "You don't need to pick me up." } },
+        { "zh": "别", "py": "bié", "en": "don't (telling someone)", "ex": { "zh": "别担心。", "py": "Bié dānxīn.", "en": "Don't worry." } }
+      ]
+    },
+    {
+      "name": "Sentence patterns",
+      "cards": [
+        { "zh": "把", "py": "bǎ", "en": "把 + thing + verb: do something to it", "ex": { "zh": "请把门关上。", "py": "Qǐng bǎ mén guānshang.", "en": "Please close the door." } },
+        { "zh": "被", "py": "bèi", "en": "something is done to it (often something bad)", "ex": { "zh": "我的钱包被偷了。", "py": "Wǒ de qiánbāo bèi tōu le.", "en": "My wallet was stolen." } },
+        { "zh": "是…的", "py": "shì…de", "en": "stresses when, where or how something happened", "ex": { "zh": "我是坐地铁来的。", "py": "Wǒ shì zuò dìtiě lái de.", "en": "I came by metro." } },
+        { "zh": "得", "py": "de", "en": "verb + 得 + how well it's done", "ex": { "zh": "你中文说得很好。", "py": "Nǐ Zhōngwén shuō de hěn hǎo.", "en": "You speak Chinese very well." } },
+        { "zh": "给", "py": "gěi", "en": "for, to (someone)", "ex": { "zh": "我给你打电话。", "py": "Wǒ gěi nǐ dǎ diànhuà.", "en": "I'll give you a call." } },
+        { "zh": "跟", "py": "gēn", "en": "with", "ex": { "zh": "我跟朋友去看电影。", "py": "Wǒ gēn péngyou qù kàn diànyǐng.", "en": "I'm going to see a film with friends." } },
+        { "zh": "让", "py": "ràng", "en": "make, tell or let someone do something", "ex": { "zh": "妈妈让我早点回家。", "py": "Māma ràng wǒ zǎo diǎn huí jiā.", "en": "Mum told me to come home early." } },
+        { "zh": "离", "py": "lí", "en": "distance from", "ex": { "zh": "我家离公司很近。", "py": "Wǒ jiā lí gōngsī hěn jìn.", "en": "My home is close to the office." } },
+        { "zh": "从…到…", "py": "cóng…dào…", "en": "from … to …", "ex": { "zh": "从这儿到机场要一个小时。", "py": "Cóng zhèr dào jīchǎng yào yí ge xiǎoshí.", "en": "It takes an hour from here to the airport." } },
+        { "zh": "一下", "py": "yíxià", "en": "verb + 一下: do it for a moment (softens a request)", "ex": { "zh": "请等一下。", "py": "Qǐng děng yíxià.", "en": "Please wait a moment." } }
+      ]
+    },
+    {
+      "name": "Verb endings",
+      "cards": [
+        { "zh": "完", "py": "wán", "en": "verb + 完: finish doing", "ex": { "zh": "我吃完了。", "py": "Wǒ chī wán le.", "en": "I've finished eating." } },
+        { "zh": "听懂", "py": "tīngdǒng", "en": "understand what you hear (verb + result)", "ex": { "zh": "你听懂了吗？", "py": "Nǐ tīngdǒng le ma?", "en": "Did you understand?" }, "note": "An ending after the verb shows the result: 看懂 (read and understand), 看见 (see)." },
+        { "zh": "找到", "py": "zhǎodào", "en": "find (look for + 到: succeed)", "ex": { "zh": "我找到工作了！", "py": "Wǒ zhǎodào gōngzuò le!", "en": "I've found a job!" } },
+        { "zh": "进来", "py": "jìnlai", "en": "come in (verb + 来: toward the speaker)", "ex": { "zh": "外面冷，快进来吧。", "py": "Wàimiàn lěng, kuài jìnlai ba.", "en": "It's cold out there, come on in." }, "note": "来 means toward the speaker, 去 away: 进来 (come in), 进去 (go in)." },
+        { "zh": "拿出来", "py": "ná chūlai", "en": "take out (verb + 出来: out toward you)", "ex": { "zh": "请把护照拿出来。", "py": "Qǐng bǎ hùzhào ná chūlai.", "en": "Please take out your passport." } },
+        { "zh": "听不懂", "py": "tīng bu dǒng", "en": "can't understand (verb + 不 + result: can't)", "ex": { "zh": "他说得太快，我听不懂。", "py": "Tā shuō de tài kuài, wǒ tīng bu dǒng.", "en": "He talks too fast, I can't understand him." }, "note": "Put 得 in place of 不 for 'can': 听得懂 (can understand)." },
+        { "zh": "来不及", "py": "láibují", "en": "not enough time; too late to", "ex": { "zh": "快点儿，要来不及了！", "py": "Kuài diǎnr, yào láibují le!", "en": "Hurry up, we won't make it!" } }
+      ]
+    },
+    {
+      "name": "Linking ideas",
+      "cards": [
+        { "zh": "和", "py": "hé", "en": "and (joins nouns, not sentences)", "ex": { "zh": "我买了苹果、香蕉和牛奶。", "py": "Wǒ mǎi le píngguǒ, xiāngjiāo hé niúnǎi.", "en": "I bought apples, bananas and milk." } },
+        { "zh": "因为…所以…", "py": "yīnwèi…suǒyǐ…", "en": "because … so …", "ex": { "zh": "因为堵车，所以我迟到了。", "py": "Yīnwèi dǔchē, suǒyǐ wǒ chídào le.", "en": "Because of the traffic, I was late." } },
+        { "zh": "虽然…但是…", "py": "suīrán…dànshì…", "en": "although …", "ex": { "zh": "虽然很累，但是很开心。", "py": "Suīrán hěn lèi, dànshì hěn kāixīn.", "en": "Although it was tiring, it was fun." } },
+        { "zh": "如果…就…", "py": "rúguǒ…jiù…", "en": "if … then …", "ex": { "zh": "如果明天下雨，我们就不去了。", "py": "Rúguǒ míngtiān xià yǔ, wǒmen jiù bú qù le.", "en": "If it rains tomorrow, we won't go." } },
+        { "zh": "要是", "py": "yàoshi", "en": "if (in speech)", "ex": { "zh": "要是你明天有空，我们一起去吧。", "py": "Yàoshi nǐ míngtiān yǒu kòng, wǒmen yìqǐ qù ba.", "en": "If you're free tomorrow, let's go together." } },
+        { "zh": "只要…就…", "py": "zhǐyào…jiù…", "en": "as long as …", "ex": { "zh": "只要多练习，你就能说好中文。", "py": "Zhǐyào duō liànxí, nǐ jiù néng shuō hǎo Zhōngwén.", "en": "As long as you practise a lot, you'll speak Chinese well." } },
+        { "zh": "既然…就…", "py": "jìrán…jiù…", "en": "since … (then)", "ex": { "zh": "既然你累了，就早点睡吧。", "py": "Jìrán nǐ lèi le, jiù zǎo diǎn shuì ba.", "en": "Since you're tired, get to bed early." } },
+        { "zh": "不管…都…", "py": "bùguǎn…dōu…", "en": "no matter …", "ex": { "zh": "不管多贵，我都要买。", "py": "Bùguǎn duō guì, wǒ dōu yào mǎi.", "en": "No matter how much it costs, I'm buying it." } },
+        { "zh": "一…就…", "py": "yī…jiù…", "en": "as soon as …", "ex": { "zh": "他一喝酒就脸红。", "py": "Tā yì hē jiǔ jiù liǎn hóng.", "en": "As soon as he drinks, his face goes red." } },
+        { "zh": "一边…一边…", "py": "yìbiān…yìbiān…", "en": "doing two things at once", "ex": { "zh": "我常常一边吃饭一边看手机。", "py": "Wǒ chángcháng yìbiān chī fàn yìbiān kàn shǒujī.", "en": "I often look at my phone while I eat." } },
+        { "zh": "先…再…", "py": "xiān…zài…", "en": "first …, then …", "ex": { "zh": "我们先吃饭，再去买东西。", "py": "Wǒmen xiān chī fàn, zài qù mǎi dōngxi.", "en": "Let's eat first, then go shopping." } },
+        { "zh": "不但…而且…", "py": "búdàn…érqiě…", "en": "not only … but also …", "ex": { "zh": "这家店不但便宜，而且很好吃。", "py": "Zhè jiā diàn búdàn piányi, érqiě hěn hǎochī.", "en": "This place is not only cheap, the food is good too." } },
+        { "zh": "不是…而是…", "py": "bú shì…ér shì…", "en": "not …, but …", "ex": { "zh": "他不是不想来，而是太忙了。", "py": "Tā bú shì bù xiǎng lái, ér shì tài máng le.", "en": "It's not that he doesn't want to come; he's just too busy." } },
+        { "zh": "除了…以外", "py": "chúle…yǐwài", "en": "apart from …", "ex": { "zh": "除了香菜以外，我什么都吃。", "py": "Chúle xiāngcài yǐwài, wǒ shénme dōu chī.", "en": "I eat everything except coriander." } },
+        { "zh": "还是", "py": "háishi", "en": "or (in questions)", "ex": { "zh": "你要茶还是咖啡？", "py": "Nǐ yào chá háishi kāfēi?", "en": "Would you like tea or coffee?" } },
+        { "zh": "或者", "py": "huòzhě", "en": "or (in statements)", "ex": { "zh": "你可以坐地铁或者打车。", "py": "Nǐ kěyǐ zuò dìtiě huòzhě dǎchē.", "en": "You can take the metro or a taxi." } }
+      ]
+    },
+    {
+      "name": "Little words",
+      "cards": [
+        { "zh": "再", "py": "zài", "en": "again (it hasn't happened yet)", "ex": { "zh": "请再说一遍。", "py": "Qǐng zài shuō yí biàn.", "en": "Please say that again." } },
+        { "zh": "又", "py": "yòu", "en": "again (it already happened)", "ex": { "zh": "他又迟到了。", "py": "Tā yòu chídào le.", "en": "He's late again." } },
+        { "zh": "还", "py": "hái", "en": "still; also", "ex": { "zh": "你还在公司吗？", "py": "Nǐ hái zài gōngsī ma?", "en": "Are you still at the office?" } },
+        { "zh": "只", "py": "zhǐ", "en": "only", "ex": { "zh": "我只有十块钱。", "py": "Wǒ zhǐ yǒu shí kuài qián.", "en": "I only have ten yuan." } },
+        { "zh": "每…都…", "py": "měi…dōu…", "en": "every …", "ex": { "zh": "我每天都走路上班。", "py": "Wǒ měitiān dōu zǒulù shàngbān.", "en": "I walk to work every day." } },
+        { "zh": "连…都…", "py": "lián…dōu…", "en": "even …", "ex": { "zh": "我忙得连饭都没时间吃。", "py": "Wǒ máng de lián fàn dōu méi shíjiān chī.", "en": "I'm so busy I don't even have time to eat." } },
+        { "zh": "一点儿也不", "py": "yìdiǎnr yě bù", "en": "not … at all", "ex": { "zh": "这个菜一点儿也不辣。", "py": "Zhège cài yìdiǎnr yě bú là.", "en": "This dish isn't spicy at all." } },
+        { "zh": "好像", "py": "hǎoxiàng", "en": "seems, looks like", "ex": { "zh": "他好像不太高兴。", "py": "Tā hǎoxiàng bú tài gāoxìng.", "en": "He doesn't seem very happy." } },
+        { "zh": "吧", "py": "ba", "en": "let's …; or '… I suppose?'", "ex": { "zh": "我们走吧！", "py": "Wǒmen zǒu ba!", "en": "Let's go!" } }
+      ]
+    }
+  ]
+}
