@@ -2,12 +2,12 @@ import './style.css';
 import { $ } from './util.js';
 import { loadSaved } from './recorder.js';
 import { homeView } from './views/home.js';
-import { deckView } from './views/deck.js';
+import { deckView, mixView } from './views/deck.js';
 import { editorView } from './views/editor.js';
 import { settingsView } from './views/settings.js';
 import { startSync } from './cloud.js';
 
-// Routes: #/ · #/d/<id> · #/d/<id>/cards · #/new · #/edit/<id> · #/settings
+// Routes: #/ · #/d/<id> · #/d/<id>/cards · #/d/<id>/review · #/mix · #/mix/review · #/new · #/edit/<id> · #/settings
 const app = $('#app');
 let view = null;
 
@@ -17,6 +17,7 @@ function route() {
   view?.leave?.();
   const [a, b, c] = location.hash.replace(/^#\/?/, '').split('/').map(decode);
   if (a === 'd' && b) view = deckView(b, c === 'cards' || c === 'review' ? 'cards' : 'list', c === 'review');
+  else if (a === 'mix') view = mixView(b === 'review');
   else if (a === 'new') view = editorView(null);
   else if (a === 'edit' && b) view = editorView(b);
   else if (a === 'settings') view = settingsView();

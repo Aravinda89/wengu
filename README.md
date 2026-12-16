@@ -8,6 +8,7 @@
 - **Sync:** turn on "Sync this device" in Settings on your phone and your computer, and both keep the same progress. It goes to `progress.json` on a separate `progress` branch of your repo, using the same GitHub token as Save to GitHub. If the repo is public, so is that file.
 - **Review:** spaced repetition, as in Anki. Each day brings the cards that are due plus a few new ones. Grade each card *Again*, *Hard*, *Good* or *Easy*, and it comes back just before you would forget it: in a minute, a day, a week, months.
 - **Flashcards:** Chinese → English, English → Chinese, listening, or picture → Chinese. *Practise* runs free rounds through every card: tap *Again* or *Got it*, and cards you miss come back a few cards later.
+- **All decks together:** *Study all decks together* on the home page mixes the cards of every deck in one Review, Practise or Exercises session. Tap the deck chips to choose which decks to mix. Each card's progress stays with its own deck.
 - **Record yourself:** say the word and play it back next to the voice. Recordings stay on your device.
 - **New decks:** paste the words you learned and tap *Fill in pinyin*, or type tone numbers (`huo3guo1` → `huǒguō`). Then *Save to GitHub*, and the site rebuilds with your deck in about a minute.
 

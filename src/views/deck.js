@@ -1,9 +1,11 @@
 // One deck: the word list, and flashcards (Chinese → English, English → Chinese, listening, picture → Chinese),
 // either as a spaced-repetition review (srs.js), as free practice rounds, or as exercises (exercises.js).
+// The mixed page (#/mix) is the same flashcards with the cards of several decks at once.
 
 import { $, $$, ICON, esc, plural, shuffle, toast } from '../util.js';
-import { cardsOf, countNew, deckStatus, getDeck, learned as learnedOf, newToday, prefs, putDeck, reviewCounts, savePrefs, setLearned, setSrs, srsOf } from '../store.js';
+import { allDecks, cardsOf, countNew, deckStatus, getDeck, learned as learnedOf, newToday, prefs, putDeck, reviewCounts, savePrefs, setLearned, setSrs, srsOf } from '../store.js';
 import { AGAIN, DAY, EASY, GOOD, HARD, SOON, dayStart, isDue, preview, schedule } from '../srs.js';
+import { planReview } from '../plan.js';
 import { NAMES, TYPES, makeExercise, typesFor } from '../exercises.js';
 import { noVoice, onVoices, speak, stopSpeech } from '../speech.js';
 import { playRecording, recSupported, recordingKey, saved, startRecording, stopRecording } from '../recorder.js';
@@ -17,13 +19,47 @@ const sentenceOf = (c, which) => ((which === 'ex2' || which === 's2') && c.ex2 ?
 const sayText = (c, k) => (k === 'w' || !c.ex ? c.zh : sentenceOf(c, k).zh);
 
 export function deckView(id, mode, review) {
-  let deck = getDeck(id);
-  if (!deck) return missing();
+  const deck = getDeck(id);
+  return deck ? studyView({ id, deck, mode, review }) : missing();
+}
+
+/** The mixed page: flashcards, review and exercises with the cards of every deck picked. */
+export const mixView = (review) => studyView({ mode: 'cards', review });
+
+const MIX_TITLE = '全部';
+
+function studyView({ id = null, deck = null, mode, review }) {
+  const mix = !deck;
   if (review && prefs.study !== 'review') { prefs.study = 'review'; savePrefs(); }
-  let cards = cardsOf(deck);
+  // The decks on this page: one, or on the mixed page all of them (the ones picked are studied).
+  let decks = mix ? allDecks() : [deck];
+  // Every card on the page, each with `did`, its deck's id; and each deck's own cards,
+  // which its exercises draw their wrong answers from.
+  let cards, pools;
+  const load = () => {
+    pools = new Map(decks.map((d) => [d.id, cardsOf(d).map((c) => ({ ...c, did: d.id }))]));
+    cards = [...pools.values()].flat();
+  };
+  load();
+  const deckOf = (c) => decks.find((d) => d.id === c.did);
+  /** Is this deck's part of the mixed page? Always, on a deck's own page. */
+  const picked = (did) => !mix || !prefs.mixOff.includes(did);
+  const pickedDecks = () => decks.filter((d) => picked(d.id));
   let cat = 'all';
   let root;
-  let learned = new Set(learnedOf(id));
+
+  // Learned words and review states, by deck. A card is known by its deck and its Chinese,
+  // so the same word in two decks keeps two records, as it does on each deck's own page.
+  const loadLearned = () => new Map(decks.map((d) => [d.id, new Set(learnedOf(d.id))]));
+  let learned = loadLearned();
+  const isLearned = (c) => !!learned.get(c.did)?.has(c.zh);
+  function markLearned(c, on) {
+    const s = learned.get(c.did);
+    if (on) s.add(c.zh); else s.delete(c.zh);
+    setLearned(c.did, c.zh, on);
+  }
+  /** The cards counted in "12 of 94 learned": the deck's, or those of the decks picked. */
+  const counted = () => cards.filter((c) => picked(c.did));
 
   // Play all
   let running = false;
@@ -40,7 +76,9 @@ export function deckView(id, mode, review) {
   let built = false;
 
   // Review
-  let srs = srsOf(id);
+  const loadSrs = () => new Map(decks.map((d) => [d.id, srsOf(d.id)]));
+  let srs = loadSrs();
+  const stateOf = (c) => srs.get(c.did)?.get(c.zh);
   let extraNew = 0;
   const reviewing = () => prefs.study === 'review';
   const drilling = () => prefs.study === 'drill';
@@ -49,24 +87,28 @@ export function deckView(id, mode, review) {
   let exKind = new Map(); // card index → exercise type
   let cur = null; // { pos, i, ex, picked, placed, done, ok }
   const exTypes = () => TYPES.filter((t) => t !== 'listen' || !noVoice());
-  const pickType = (i, types) => { const t = typesFor(cards[i], cards, types); return t.length ? t[Math.floor(Math.random() * t.length)] : null; };
+  const pickType = (i, types) => { const t = typesFor(cards[i], pools.get(cards[i].did), types); return t.length ? t[Math.floor(Math.random() * t.length)] : null; };
   /** Is the card on screen an exercise rather than a flashcard? */
   const onExercise = () => pos < order.length && exKind.has(order[pos]);
 
-  const recKey = (c) => `${id}/${c.zh}`;
-  const visible = () => cards.map((c, i) => [c, i]).filter(([c]) => cat === 'all' || c.topic === cat);
+  const recKey = (c) => `${c.did}/${c.zh}`;
+  const visible = () => cards.map((c, i) => [c, i]).filter(([c]) => (mix ? picked(c.did) : cat === 'all' || c.topic === cat));
   const isLong = (c) => [...c.zh].length > 6;
   const picCards = () => visible().filter(([c]) => hasPic(c));
+  // Where a card comes from, at the top of a flashcard: its topic, and on the mixed page its deck too.
+  const fromHTML = (c) => {
+    const topic = esc(deckOf(c).topics[c.topic]?.name || '');
+    return mix ? `<span lang="zh-CN">${esc(deckOf(c).title)}</span>${topic ? ` · ${topic}` : ''}` : topic;
+  };
+  // What to tell someone whose filter leaves nothing.
+  const here = mix ? 'these decks' : 'this topic';
+  const elsewhere = mix ? 'other decks' : 'another topic';
   function reviewPlan(now = Date.now()) {
-    const vis = visible().map(([, i]) => i);
-    const due = vis.filter((i) => isDue(srs.get(cards[i].zh), now));
-    const allow = Math.max(0, prefs.newPerDay + extraNew - newToday(id));
-    const unseen = vis.filter((i) => !srs.has(cards[i].zh));
-    return { due, fresh: unseen.slice(0, allow), unseen };
+    return planReview(visible().map(([, i]) => i), cards, stateOf, (did) => prefs.newPerDay + extraNew - newToday(did), now);
   }
   /** "Next review tomorrow: 12 cards", from the cards put away for later. */
   function upcoming(now = Date.now()) {
-    const times = visible().map(([c]) => srs.get(c.zh)).filter((s) => s && !isDue(s, now)).map((s) => s.due);
+    const times = visible().map(([c]) => stateOf(c)).filter((s) => s && !isDue(s, now)).map((s) => s.due);
     if (!times.length) return '';
     const first = Math.min(...times);
     const n = times.filter((t) => t === first).length;
@@ -91,14 +133,27 @@ export function deckView(id, mode, review) {
   const exHTML = (c, i) => c.ex ? `<div class="ex">${oneEx(c.ex, i, 's')}${c.ex2 ? oneEx(c.ex2, i, 's2') : ''}</div>` : '';
 
   function cardHTML(c, i) {
-    const done = learned.has(c.zh);
+    const done = isLearned(c);
     return `<article class="card${done ? ' done' : ''}" id="c${i}">${prefs.pics ? picHTML(c) : ''}${c.note ? `<p class="src">${esc(c.note)}</p>` : ''}${wordHTML(c, i)}${exHTML(c, i)}<div class="foot"><button class="mark" data-mark="${i}" aria-pressed="${done}">${ICON.check}${done ? 'Learned' : 'Mark as learned'}</button><span class="tools"><button class="mic" data-pic="${i}" aria-label="${c.pic ? 'Change the picture' : 'Add a picture'}" title="${c.pic ? 'Change the picture' : 'Add a picture'}">${ICON.pic}</button>${recHTML(c)}</span></div></article>`;
   }
 
+  /** The page's address: #/d/<id>, or #/mix. */
+  const base = mix ? '#/mix' : `#/d/${encodeURIComponent(id)}`;
+  /** Cards to review today in these decks: due, and new ones still allowed. */
+  const toReview = (ds) => ds.reduce((n, d) => { const { due, fresh } = reviewCounts(d); return n + due + fresh; }, 0);
+
   function dueHTML() {
-    const { due, fresh } = reviewCounts(deck);
-    return due + fresh ? `<span class="duew"> · <a class="due" href="#/d/${encodeURIComponent(id)}/review">${due + fresh} to review</a></span>` : '';
+    const k = toReview(pickedDecks());
+    return k ? `<span class="duew"> · <a class="due" href="${base}/review">${k} to review</a></span>` : '';
   }
+
+  // The mixed page's deck chips: each one adds or leaves out a deck. In a review they count the
+  // cards each deck has waiting; otherwise all its cards.
+  const chipCount = (d) => (reviewing() ? toReview([d]) : pools.get(d.id).length);
+  const deckChipsHTML = () => `<nav class="chips scroll" aria-label="Decks to mix">
+    <button class="chip" data-mixd="all" aria-pressed="${decks.every((d) => picked(d.id))}">All</button>
+    ${decks.map((d) => `<button class="chip" data-mixd="${esc(d.id)}" aria-pressed="${picked(d.id)}"><span lang="zh-CN">${esc(d.title)}</span> <span class="cn">${chipCount(d)}</span></button>`).join('')}
+  </nav>`;
 
   function statusHTML() {
     const s = deckStatus(id);
@@ -112,12 +167,39 @@ export function deckView(id, mode, review) {
     document.body.classList.toggle('nopy', !prefs.py);
     document.body.classList.toggle('noen', !prefs.en);
     document.body.classList.toggle('cards', cv);
-    const n = cards.filter((c) => learned.has(c.zh)).length;
+    const all = counted();
+    const n = all.filter(isLearned).length;
+    const meter = `<span class="meter" aria-hidden="true"><i data-pct="${all.length ? Math.round((n / all.length) * 100) : 0}"></i></span><span class="n">${n} of ${all.length} learned</span>${dueHTML()}`;
+    const top = `<nav class="top"><a class="back" href="#/">← All decks</a><a class="gear" href="#/settings" aria-label="Settings" title="Settings">${ICON.gear}</a></nav>`;
+    if (mix) {
+      root.innerHTML = `
+<header class="hero">
+  <div class="wrap">
+    ${top}
+    <p class="from">Every deck, mixed together</p>
+    <div class="trow">
+      <h1 lang="zh-CN">${MIX_TITLE}</h1>
+      <button class="play" data-act="say-title" aria-label="Play the title">${ICON.play}</button>
+    </div>
+    <p class="sub">Quánbù · All decks</p>
+  </div>
+</header>
+<div class="bar">
+  ${deckChipsHTML()}
+  <div class="count">${meter}</div>
+</div>
+${flashShell()}
+<div class="note" ${noVoice() ? '' : 'hidden'} id="warn"><p><strong>No Chinese voice found here.</strong> Open this page in Chrome or Safari, or add a Chinese (Mandarin) voice in your phone's text-to-speech settings, then reload.</p></div>
+<footer class="wrap"><p>Each card's progress is kept with its own deck, so studying here or on a deck's own page counts the same.</p></footer>`;
+      root.querySelectorAll('[data-pct]').forEach((el) => { el.style.width = `${el.dataset.pct}%`; });
+      renderFlash();
+      return;
+    }
     const topics = deck.topics.map((t, ti) => [t, ti]).filter(([, ti]) => cat === 'all' || cat === ti);
     root.innerHTML = `
 <header class="hero">
   <div class="wrap">
-    <nav class="top"><a class="back" href="#/">← All decks</a><a class="gear" href="#/settings" aria-label="Settings" title="Settings">${ICON.gear}</a></nav>
+    ${top}
     ${deck.source ? `<p class="from">${esc(deck.source)}</p>` : ''}
     <div class="trow">
       <h1 lang="zh-CN">${esc(deck.title)}</h1>
@@ -135,7 +217,7 @@ export function deckView(id, mode, review) {
     <button class="chip" data-cat="all" aria-pressed="${cat === 'all'}">All <span class="cn">${cards.length}</span></button>
     ${deck.topics.map((t, ti) => `<button class="chip" data-cat="${ti}" aria-pressed="${cat === ti}">${esc(t.name)} <span class="cn">${t.cards.length}</span></button>`).join('')}
   </nav>
-  <div class="count"><span class="meter" aria-hidden="true"><i data-pct="${cards.length ? Math.round((n / cards.length) * 100) : 0}"></i></span><span class="n">${n} of ${cards.length} learned</span>${dueHTML()}${statusHTML()}<a class="edit" href="#/edit/${encodeURIComponent(id)}">Edit deck</a></div>
+  <div class="count">${meter}${statusHTML()}<a class="edit" href="#/edit/${encodeURIComponent(id)}">Edit deck</a></div>
 </div>
 ${cv ? flashShell() : `<main class="wrap list">
   ${deck.about ? `<p class="about">${esc(deck.about)}</p>` : ''}
@@ -174,15 +256,16 @@ ${cv ? flashShell() : `<main class="wrap list">
   // ——— Flashcards ———
   function build(only) {
     if (!only && reviewing()) {
-      srs = srsOf(id);
+      srs = loadSrs();
       const { due, fresh } = reviewPlan();
-      // Cards being learned come first, in the order they fell due; then the rest, mixed; then new cards in deck order.
-      const learning = due.filter((i) => srs.get(cards[i].zh).ivl < 1).sort((a, b) => srs.get(cards[a].zh).due - srs.get(cards[b].zh).due);
+      // Cards being learned come first, in the order they fell due; then the rest, mixed; then new cards
+      // in deck order (on the mixed page, one from each deck in turn).
+      const learning = due.filter((i) => stateOf(cards[i]).ivl < 1).sort((a, b) => stateOf(cards[a]).due - stateOf(cards[b]).due);
       order = [...learning, ...shuffle(due.filter((i) => !learning.includes(i))), ...fresh];
       // Cards known for a few days come back as an exercise about half the time.
       exKind = new Map();
       for (const i of due) {
-        if (srs.get(cards[i].zh).ivl < 3 || Math.random() < 0.5) continue;
+        if (stateOf(cards[i]).ivl < 3 || Math.random() < 0.5) continue;
         const t = pickType(i, exTypes());
         if (t) exKind.set(i, t);
       }
@@ -203,7 +286,7 @@ ${cv ? flashShell() : `<main class="wrap list">
     }
     exKind = new Map(); cur = null;
     let idx = only ? [...only] : (prefs.front === 'pic' ? picCards() : visible()).map(([, i]) => i);
-    if (!only && prefs.skip) idx = idx.filter((i) => !learned.has(cards[i].zh));
+    if (!only && prefs.skip) idx = idx.filter((i) => !isLearned(cards[i]));
     order = shuffle(idx);
     pos = 0; got = 0; total = order.length; tricky = new Set(); rev = false; built = true;
   }
@@ -252,6 +335,12 @@ ${cv ? flashShell() : `<main class="wrap list">
     const stage = $('#stage', root);
     if (!stage) return;
     if (!built) build();
+    if (mix && !pickedDecks().length) {
+      $('#prog', root).textContent = '';
+      $('#pfill', root).style.width = '0';
+      stage.innerHTML = '<div class="endbox"><p class="et">No decks picked</p><p>Tap a deck above to bring its cards in.</p></div>';
+      return;
+    }
     if (reviewing()) return renderReview(stage);
     if (drilling()) return renderDrill(stage);
     const left = order.length - pos;
@@ -260,7 +349,7 @@ ${cv ? flashShell() : `<main class="wrap list">
     if (!total) {
       stage.innerHTML = prefs.front === 'pic' && !picCards().length
         ? `<div class="endbox"><p class="et">No pictures here yet</p><p>Add pictures to cards in the word list with the picture button, then come back.</p></div>`
-        : `<div class="endbox"><p class="et">No cards here</p><p>Every word in this topic is marked as learned. Turn off “Skip learned” or pick another topic.</p></div>`;
+        : `<div class="endbox"><p class="et">No cards here</p><p>Every word in ${here} is marked as learned. Turn off “Skip learned” or pick ${elsewhere}.</p></div>`;
       return;
     }
     if (pos >= order.length) {
@@ -270,7 +359,7 @@ ${cv ? flashShell() : `<main class="wrap list">
     }
     const i = order[pos];
     const c = cards[i];
-    stage.innerHTML = `<div class="flash${rev ? ' rev' : ''}" id="flash"${rev ? '' : ' tabindex="0" role="button" aria-label="Show the answer"'}><p class="ftop">${esc(deck.topics[c.topic].name)}</p>${rev ? `<div class="ans">${prefs.front === 'pic' ? picHTML(c) : ''}${c.note ? `<p class="src">${esc(c.note)}</p>` : ''}${wordHTML(c, i, true)}${exHTML(c, i)}${prefs.pics && prefs.front !== 'pic' ? picHTML(c) : ''}${recSupported ? `<div class="foot">${recHTML(c)}<span class="tap">Record yourself and compare</span></div>` : ''}</div>` : `<div class="front">${frontHTML(c, i)}</div>`}</div>${rev ? `<div class="judge"><button class="again" data-act="again">Again</button><button class="got" data-act="got">Got it</button></div>` : '<div class="judge one"><button class="got" data-act="flip">Show answer</button></div>'}`;
+    stage.innerHTML = `<div class="flash${rev ? ' rev' : ''}" id="flash"${rev ? '' : ' tabindex="0" role="button" aria-label="Show the answer"'}><p class="ftop">${fromHTML(c)}</p>${rev ? `<div class="ans">${prefs.front === 'pic' ? picHTML(c) : ''}${c.note ? `<p class="src">${esc(c.note)}</p>` : ''}${wordHTML(c, i, true)}${exHTML(c, i)}${prefs.pics && prefs.front !== 'pic' ? picHTML(c) : ''}${recSupported ? `<div class="foot">${recHTML(c)}<span class="tap">Record yourself and compare</span></div>` : ''}</div>` : `<div class="front">${frontHTML(c, i)}</div>`}</div>${rev ? `<div class="judge"><button class="again" data-act="again">Again</button><button class="got" data-act="got">Got it</button></div>` : '<div class="judge one"><button class="got" data-act="flip">Show answer</button></div>'}`;
   }
 
   const GRADES = [['Again', AGAIN, 'again'], ['Hard', HARD, 'hard'], ['Good', GOOD, 'got'], ['Easy', EASY, 'easy']];
@@ -291,10 +380,10 @@ ${cv ? flashShell() : `<main class="wrap list">
     const i = order[pos];
     const c = cards[i];
     if (onExercise() && showExercise(stage)) return;
-    const st = srs.get(c.zh);
+    const st = stateOf(c);
     const tag = !st ? '<span class="stag new">New</span>' : st.ivl < 1 ? '<span class="stag">Learning</span>' : '';
     const waits = preview(st);
-    stage.innerHTML = `<div class="flash${rev ? ' rev' : ''}" id="flash"${rev ? '' : ' tabindex="0" role="button" aria-label="Show the answer"'}><div class="fhead"><p class="ftop">${esc(deck.topics[c.topic].name)}</p>${tag}</div>${rev ? `<div class="ans">${prefs.front === 'pic' ? picHTML(c) : ''}${c.note ? `<p class="src">${esc(c.note)}</p>` : ''}${wordHTML(c, i, true)}${exHTML(c, i)}${prefs.pics && prefs.front !== 'pic' ? picHTML(c) : ''}${recSupported ? `<div class="foot">${recHTML(c)}<span class="tap">Record yourself and compare</span></div>` : ''}</div>` : `<div class="front">${frontHTML(c, i)}</div>`}</div>${rev
+    stage.innerHTML = `<div class="flash${rev ? ' rev' : ''}" id="flash"${rev ? '' : ' tabindex="0" role="button" aria-label="Show the answer"'}><div class="fhead"><p class="ftop">${fromHTML(c)}</p>${tag}</div>${rev ? `<div class="ans">${prefs.front === 'pic' ? picHTML(c) : ''}${c.note ? `<p class="src">${esc(c.note)}</p>` : ''}${wordHTML(c, i, true)}${exHTML(c, i)}${prefs.pics && prefs.front !== 'pic' ? picHTML(c) : ''}${recSupported ? `<div class="foot">${recHTML(c)}<span class="tap">Record yourself and compare</span></div>` : ''}</div>` : `<div class="front">${frontHTML(c, i)}</div>`}</div>${rev
       ? `<div class="judge four">${GRADES.map(([name, g, cls], k) => `<button class="${cls}" data-grade="${g}" aria-label="${name}, see it again in ${waits[k]}"><b>${name}</b><small>${waits[k]}</small></button>`).join('')}</div>`
       : '<div class="judge one"><button class="got" data-act="flip">Show answer</button></div>'}`;
   }
@@ -305,7 +394,7 @@ ${cv ? flashShell() : `<main class="wrap list">
     $('#prog', root).textContent = !total ? '' : left ? `${got} of ${total} right · ${left} to go` : 'Round complete';
     $('#pfill', root).style.width = total ? `${(pos / order.length) * 100}%` : '0';
     if (!total) {
-      stage.innerHTML = `<div class="endbox"><p class="et">No exercises here</p><p>Exercises are made from example sentences and pinyin. Add an example sentence to your cards, or pick another topic or exercise.</p></div>`;
+      stage.innerHTML = `<div class="endbox"><p class="et">No exercises here</p><p>Exercises are made from example sentences and pinyin. Add an example sentence to your cards, or pick ${elsewhere} or another exercise.</p></div>`;
       return;
     }
     if (!left) {
@@ -320,7 +409,7 @@ ${cv ? flashShell() : `<main class="wrap list">
   function showExercise(stage) {
     const i = order[pos];
     if (!cur || cur.pos !== pos) {
-      const ex = makeExercise(exKind.get(i), cards[i], cards);
+      const ex = makeExercise(exKind.get(i), cards[i], pools.get(cards[i].did));
       cur = { pos, i, ex, picked: null, placed: [], done: false, ok: null };
     }
     if (!cur.ex) { exKind.delete(i); return false; }
@@ -343,7 +432,7 @@ ${cv ? flashShell() : `<main class="wrap list">
     }
     const verdict = done ? `<p class="verdict${ok ? '' : ' no'}">${ok ? `${ICON.check} Right` : picked === -1 ? 'Here it is' : 'Not quite'}</p>${wordHTML(c, i)}${ex.type === 'tones' ? '' : exHTML(c, i)}` : '';
     const tag = `<span class="stag">${NAMES[ex.type]}</span>`;
-    stage.innerHTML = `<div class="flash exq"><div class="fhead"><p class="ftop">${esc(deck.topics[c.topic].name)}</p>${tag}</div>${body}${verdict ? `<div class="ans">${verdict}</div>` : ''}</div>${done
+    stage.innerHTML = `<div class="flash exq"><div class="fhead"><p class="ftop">${fromHTML(c)}</p>${tag}</div>${body}${verdict ? `<div class="ans">${verdict}</div>` : ''}</div>${done
       ? '<div class="judge one"><button class="got" data-act="ex-next">Next</button></div>'
       : '<div class="judge one"><button class="again" data-act="ex-show">Show me</button></div>'}`;
     return true;
@@ -377,9 +466,10 @@ ${cv ? flashShell() : `<main class="wrap list">
 
   /** Keep "12 to review" in the header and on the Review button current during a session. */
   function refreshDue() {
-    const { due, fresh } = reviewCounts(deck);
+    const k = toReview(pickedDecks());
     const a = $('.count .due', root);
-    if (a) { if (due + fresh) a.textContent = `${due + fresh} to review`; else a.closest('.duew').remove(); }
+    if (a) { if (k) a.textContent = `${k} to review`; else a.closest('.duew').remove(); }
+    if (mix && reviewing()) for (const d of decks) { const cn = $(`[data-mixd="${CSS.escape(d.id)}"] .cn`, root); if (cn) cn.textContent = toReview([d]); }
     const p = reviewPlan();
     const cn = $('[data-study="review"] .cn', root);
     if (cn) { const k = p.due.length + p.fresh.length; if (k) cn.textContent = k; else cn.remove(); }
@@ -389,14 +479,14 @@ ${cv ? flashShell() : `<main class="wrap list">
     if (!rev || pos >= order.length) return;
     const i = order[pos];
     const c = cards[i];
-    const before = srs.get(c.zh);
-    if (!before) countNew(id);
+    const before = stateOf(c);
+    if (!before) countNew(c.did);
     const now = Date.now();
     const st = schedule(before, g, now);
-    srs.set(c.zh, st);
-    setSrs(id, c.zh, st);
+    srs.get(c.did).set(c.zh, st);
+    setSrs(c.did, c.zh, st);
     if (g >= GOOD) {
-      if (!tricky.has(i) && !learned.has(c.zh)) { learned.add(c.zh); setLearned(id, c.zh, true); updateCount(); }
+      if (!tricky.has(i) && !isLearned(c)) { markLearned(c, true); updateCount(); }
     } else tricky.add(i);
     // Still being learned: it comes back a few cards later in this session.
     refreshDue();
@@ -429,7 +519,7 @@ ${cv ? flashShell() : `<main class="wrap list">
     const i = order[pos];
     if (ok) {
       got++;
-      if (!tricky.has(i) && !learned.has(cards[i].zh)) { learned.add(cards[i].zh); setLearned(id, cards[i].zh, true); updateCount(); }
+      if (!tricky.has(i) && !isLearned(cards[i])) { markLearned(cards[i], true); updateCount(); }
     } else {
       tricky.add(i);
       order.splice(Math.min(pos + 4, order.length), 0, i);
@@ -442,10 +532,11 @@ ${cv ? flashShell() : `<main class="wrap list">
 
   function updateCount() {
     const el = $('.count .n', root);
-    const n = cards.filter((c) => learned.has(c.zh)).length;
-    if (el) el.textContent = `${n} of ${cards.length} learned`;
+    const all = counted();
+    const n = all.filter(isLearned).length;
+    if (el) el.textContent = `${n} of ${all.length} learned`;
     const m = $('.count .meter i', root);
-    if (m) m.style.width = `${cards.length ? (n / cards.length) * 100 : 0}%`;
+    if (m) m.style.width = `${all.length ? (n / all.length) * 100 : 0}%`;
   }
 
   const keepScroll = (fn) => { const y = scrollY; fn(); scrollTo(0, y); };
@@ -511,7 +602,8 @@ ${cv ? flashShell() : `<main class="wrap list">
     } catch (e) { toast(e.message, 7000); return; }
     if (old !== target.pic) dropLocal(old);
     deck = getDeck(id);
-    cards = cardsOf(deck);
+    decks = [deck];
+    load();
     keepScroll(render);
     toast(r.remove ? 'Picture removed.' : canSync() ? 'Picture added on this device. Tap “Save to GitHub” to keep it for good.' : 'Picture added on this device.');
   }
@@ -557,11 +649,18 @@ ${cv ? flashShell() : `<main class="wrap list">
         if (mode === 'cards') { build(); render(); showCard(); } else render();
         return;
       }
+      if (b.dataset.mixd) {
+        // Add a deck to the mix or leave it out; "All" brings every deck back.
+        stopAll();
+        const did = b.dataset.mixd;
+        const off = did === 'all' ? [] : picked(did) ? [...prefs.mixOff, did] : prefs.mixOff.filter((x) => x !== did);
+        prefs.mixOff = off.filter((x) => decks.some((d) => d.id === x));
+        savePrefs(); build(); render(); showCard();
+        return;
+      }
       if (b.dataset.mark) {
         const c = cards[+b.dataset.mark];
-        const on = !learned.has(c.zh);
-        if (on) learned.add(c.zh); else learned.delete(c.zh);
-        setLearned(id, c.zh, on);
+        markLearned(c, !isLearned(c));
         keepScroll(render);
         return;
       }
@@ -583,7 +682,7 @@ ${cv ? flashShell() : `<main class="wrap list">
         return;
       }
       switch (b.dataset.act) {
-        case 'say-title': stopAll(); speak(deck.title, b); return;
+        case 'say-title': stopAll(); speak(mix ? MIX_TITLE : deck.title, b); return;
         case 'list': case 'cards':
           location.hash = `#/d/${encodeURIComponent(id)}${b.dataset.act === 'cards' ? '/cards' : ''}`;
           return;

@@ -240,6 +240,15 @@ h2 { font-size: 21px; line-height: 1.25; margin: 26px 0 4px; color: var(--ink); 
 .plus { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--red); color: #fff; font-size: 28px; line-height: 1; box-shadow: 0 6px 16px -8px rgba(140, 16, 20, .8); }
 .addt { font-weight: 700; font-size: 17px; color: var(--redi); margin-top: 6px; }
 .tmeta { font-size: 13.5px; max-width: 32ch; }
+/* The way into the mixed page, above the decks. */
+.mixt { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; margin: 0 0 24px; padding: 16px 18px; border-radius: 22px; background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); color: var(--ink); text-decoration: none; transition: transform .2s; }
+.mixt:hover { transform: translateY(-2px); }
+.mxi { flex: none; width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; background: var(--soft); color: var(--redi); }
+.mxi svg { width: 24px; height: 24px; }
+.mxb { flex: 1 1 220px; display: grid; gap: 2px; min-width: 0; }
+.mxt { font-weight: 700; font-size: 17px; color: var(--redi); }
+.mxs { font-size: 14px; color: var(--mut); }
+.mixt .tbtn { flex: 1 1 140px; max-width: 220px; padding: 0 16px; }
 
 /* ——— Editor and settings ——— */
 .ed, .set { padding-block: 22px 8px; max-width: 900px; }
@@ -333,6 +342,7 @@ footer { padding-bottom: max(32px, env(safe-area-inset-bottom)); }
   .tt { font-size: 32px; }
   .cover { height: 130px; }
   .tile.add { min-height: 150px; }
+  .mixt .tbtn { max-width: none; flex-basis: 100%; }
   .ed, .set { padding-top: 16px; }
   .ed form, .set section { padding: 16px; border-radius: 18px; }
   .savebar button { flex-basis: 100%; }

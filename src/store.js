@@ -201,7 +201,8 @@ export function reviewCounts(deck, now = Date.now()) {
   return { due, fresh: Math.min(unseen, Math.max(0, prefs.newPerDay - newToday(deck.id))), unseen };
 }
 
-const PREF_DEFAULTS = { slow: false, py: true, en: true, pics: true, front: 'zh', skip: false, auto: true, study: 'review', newPerDay: 10, drill: 'mixed' };
+// mixOff: the decks left out of the mixed page (so a new deck joins it by itself).
+const PREF_DEFAULTS = { slow: false, py: true, en: true, pics: true, front: 'zh', skip: false, auto: true, study: 'review', newPerDay: 10, drill: 'mixed', mixOff: [] };
 const savedPrefs = read('wengu.prefs', {});
 export const prefs = { ...PREF_DEFAULTS };
 for (const k of Object.keys(PREF_DEFAULTS)) {
@@ -211,6 +212,7 @@ if (!['zh', 'en', 'ear', 'pic'].includes(prefs.front)) prefs.front = 'zh';
 if (!['review', 'practise', 'drill'].includes(prefs.study)) prefs.study = 'review';
 if (!['mixed', 'blank', 'listen', 'tones', 'order'].includes(prefs.drill)) prefs.drill = 'mixed';
 if (!Number.isInteger(prefs.newPerDay) || prefs.newPerDay < 0 || prefs.newPerDay > 100) prefs.newPerDay = PREF_DEFAULTS.newPerDay;
+prefs.mixOff = Array.isArray(prefs.mixOff) ? [...new Set(prefs.mixOff.filter(validId))] : [];
 export const savePrefs = () => write('wengu.prefs', prefs);
 
 export const github = () => read('wengu.github', {});

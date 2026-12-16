@@ -1,7 +1,7 @@
 // The shelf of decks.
 
 import { ICON, esc, plural } from '../util.js';
-import { allDecks, cardsOf, deckStatus, learned, reviewCounts } from '../store.js';
+import { allDecks, cardsOf, deckStatus, learned, prefs, reviewCounts } from '../store.js';
 import { picSrc } from '../pics.js';
 
 // Up to three of a deck's pictures, as a small collage on its tile.
@@ -9,6 +9,19 @@ function coverHTML(d, cards) {
   const srcs = [...new Set(cards.map((c) => picSrc(c.pic)).filter(Boolean))].slice(0, 3);
   if (!srcs.length) return `<a class="cover none" href="#/d/${encodeURIComponent(d.id)}" tabindex="-1" aria-hidden="true"><span lang="zh-CN">${esc([...d.title][0] || '温')}</span></a>`;
   return `<a class="cover n${srcs.length}" href="#/d/${encodeURIComponent(d.id)}" tabindex="-1" aria-hidden="true">${srcs.map((s) => `<img src="${esc(s)}" alt="" loading="lazy" decoding="async">`).join('')}</a>`;
+}
+
+// The way into the mixed page, with how many cards wait there today.
+function mixHTML(decks) {
+  if (decks.length < 2) return '';
+  const inMix = decks.filter((d) => !prefs.mixOff.includes(d.id));
+  const k = inMix.reduce((n, d) => { const { due, fresh } = reviewCounts(d); return n + due + fresh; }, 0);
+  const which = inMix.length === decks.length ? `all ${decks.length} decks` : `${inMix.length} of your ${decks.length} decks`;
+  return `<a class="mixt" href="#/mix${k ? '/review' : ''}">
+  <span class="mxi" aria-hidden="true">${ICON.shuffle}</span>
+  <span class="mxb"><span class="mxt">Study all decks together</span><span class="mxs">Review, practise or do exercises with cards from ${which}, mixed. Pick which decks.</span></span>
+  <span class="tbtn pri">${k ? `${ICON.cards} Review <span class="cn">${k}</span>` : `${ICON.cards} Start`}</span>
+</a>`;
 }
 
 export function homeView() {
@@ -45,6 +58,7 @@ export function homeView() {
   </div>
 </header>
 <main class="wrap shelf">
+  ${mixHTML(decks)}
   <h2 class="shead">Your decks</h2>
   <div class="tiles">
     ${tiles.join('')}

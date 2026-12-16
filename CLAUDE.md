@@ -11,7 +11,7 @@ A personal Chinese flashcard site. The user learns from any source in Chinese (a
 ## Where data lives
 - **Decks:** `decks/<id>.json`, one file per deck, bundled at build time with `import.meta.glob` (`src/store.js`). The file name is the deck id.
 - **Decks made in the app:** kept in localStorage (`wengu.local`) until they reach the repo; "Save to GitHub" commits `decks/<id>.json` through the GitHub contents API with the user's fine-grained token (`src/github.js`, `src/sync.js`). Pictures added in the app are kept in localStorage (`wengu.pic.<id>`, the card says `local:<id>`) and uploaded to `public/pics/<deck>/` just before the deck file. The local copy is dropped once the rebuilt site carries the same content.
-- **Browser only:** progress (`wengu.progress`, learned cards by their Chinese; `wengu.marks`, when each was last marked or unmarked), the review schedule (`wengu.srs`, deck id → card Chinese → state with `at`, when it was last graded, and `wengu.newday`, new cards started today per deck), preferences (`wengu.prefs`), the GitHub token (`wengu.github`), editor drafts (`wengu.draft.*`), and voice recordings (IndexedDB `wengu`). Progress is the exception when sync is on (below).
+- **Browser only:** progress (`wengu.progress`, learned cards by their Chinese; `wengu.marks`, when each was last marked or unmarked), the review schedule (`wengu.srs`, deck id → card Chinese → state with `at`, when it was last graded, and `wengu.newday`, new cards started today per deck), preferences (`wengu.prefs`, including `mixOff`, the decks left out of the mixed page), the GitHub token (`wengu.github`), editor drafts (`wengu.draft.*`), and voice recordings (IndexedDB `wengu`). Progress is the exception when sync is on (below).
 
 ## Deck format
 ```json
@@ -66,6 +66,7 @@ One card per line; fields split by `|`, tab, or commas (a comma between two Chin
 - Graduated cards fall due at local midnight, so a day's reviews can be done any time that day.
 - **Flashcards** has two ways to study (`prefs.study`): **Review** (due cards, then up to `prefs.newPerDay` new cards a day per deck, set in Settings; a card due again within 20 minutes comes back in the same session) and **Practise** (free rounds; they don't touch the schedule). `#/d/<id>/review` opens Review.
 - Home tiles and the deck header show how many cards are waiting (`reviewCounts` in `store.js`). One schedule per card, shared by all four card fronts.
+- **Mixed page** (`#/mix`, `#/mix/review`; `mixView` in `src/views/deck.js`): the same flashcards, Review, Practise and Exercises with the cards of several decks. Deck chips pick the decks; `prefs.mixOff` lists the ones left out, so a new deck joins by itself. Both pages run on one engine (`studyView`): every card carries `did`, its deck's id, and reads and writes progress, the schedule and new-card counts under its own deck, so the same word in two decks stays two records. Each deck keeps its own daily limit of new cards, and their new cards take turns (`planReview` in `src/plan.js`, tested). An exercise draws its wrong answers from its card's own deck. The home page shows the way in when there are two decks or more.
 
 ## Progress sync
 - Opt-in per device in Settings ("Sync this device", `wengu.cloud` = `{on, last, error}`), using the same token as Save to GitHub.
