@@ -128,13 +128,15 @@ function studyView({ id = null, deck = null, mode, review }) {
   });
 
   const wordHTML = (c, i, big) => `<div class="row"><div><p class="${isLong(c) ? 'lz' : 'w'}${big ? ' wbig' : ''}" lang="zh-CN">${esc(c.zh)}</p>${c.py ? `<p class="py">${esc(c.py)}</p>` : ''}${c.en ? `<p class="en">${esc(c.en)}</p>` : ''}</div><button class="play" data-say="${i}:w" aria-label="Play ${esc(c.zh)}">${ICON.play}</button></div>`;
+  // An idiom's literal meaning (c.lit) and deeper meaning (c.deep), under the word.
+  const meanHTML = (c) => c.lit || c.deep ? `<div class="mean">${c.lit ? `<p><b>Literally</b> ${esc(c.lit)}</p>` : ''}${c.deep ? `<p><b>Deeper meaning</b> ${esc(c.deep)}</p>` : ''}</div>` : '';
   // A card has one or two example sentences: c.ex, played as "s", and c.ex2, played as "s2".
   const oneEx = (s, i, k) => `<div class="row"><div><p class="zh" lang="zh-CN">${esc(s.zh)}</p>${s.py ? `<p class="py">${esc(s.py)}</p>` : ''}${s.en ? `<p class="en">${esc(s.en)}</p>` : ''}</div><button class="play sm" data-say="${i}:${k}" aria-label="Play the example sentence">${ICON.play}</button></div>`;
   const exHTML = (c, i) => c.ex ? `<div class="ex">${oneEx(c.ex, i, 's')}${c.ex2 ? oneEx(c.ex2, i, 's2') : ''}</div>` : '';
 
   function cardHTML(c, i) {
     const done = isLearned(c);
-    return `<article class="card${done ? ' done' : ''}" id="c${i}">${prefs.pics ? picHTML(c) : ''}${c.note ? `<p class="src">${esc(c.note)}</p>` : ''}${wordHTML(c, i)}${exHTML(c, i)}<div class="foot"><button class="mark" data-mark="${i}" aria-pressed="${done}">${ICON.check}${done ? 'Learned' : 'Mark as learned'}</button><span class="tools"><button class="mic" data-pic="${i}" aria-label="${c.pic ? 'Change the picture' : 'Add a picture'}" title="${c.pic ? 'Change the picture' : 'Add a picture'}">${ICON.pic}</button>${recHTML(c)}</span></div></article>`;
+    return `<article class="card${done ? ' done' : ''}" id="c${i}">${prefs.pics ? picHTML(c) : ''}${c.note ? `<p class="src">${esc(c.note)}</p>` : ''}${wordHTML(c, i)}${meanHTML(c)}${exHTML(c, i)}<div class="foot"><button class="mark" data-mark="${i}" aria-pressed="${done}">${ICON.check}${done ? 'Learned' : 'Mark as learned'}</button><span class="tools"><button class="mic" data-pic="${i}" aria-label="${c.pic ? 'Change the picture' : 'Add a picture'}" title="${c.pic ? 'Change the picture' : 'Add a picture'}">${ICON.pic}</button>${recHTML(c)}</span></div></article>`;
   }
 
   /** The page's address: #/d/<id>, or #/mix. */
@@ -359,7 +361,7 @@ ${cv ? flashShell() : `<main class="wrap list">
     }
     const i = order[pos];
     const c = cards[i];
-    stage.innerHTML = `<div class="flash${rev ? ' rev' : ''}" id="flash"${rev ? '' : ' tabindex="0" role="button" aria-label="Show the answer"'}><p class="ftop">${fromHTML(c)}</p>${rev ? `<div class="ans">${prefs.front === 'pic' ? picHTML(c) : ''}${c.note ? `<p class="src">${esc(c.note)}</p>` : ''}${wordHTML(c, i, true)}${exHTML(c, i)}${prefs.pics && prefs.front !== 'pic' ? picHTML(c) : ''}${recSupported ? `<div class="foot">${recHTML(c)}<span class="tap">Record yourself and compare</span></div>` : ''}</div>` : `<div class="front">${frontHTML(c, i)}</div>`}</div>${rev ? `<div class="judge"><button class="again" data-act="again">Again</button><button class="got" data-act="got">Got it</button></div>` : '<div class="judge one"><button class="got" data-act="flip">Show answer</button></div>'}`;
+    stage.innerHTML = `<div class="flash${rev ? ' rev' : ''}" id="flash"${rev ? '' : ' tabindex="0" role="button" aria-label="Show the answer"'}><p class="ftop">${fromHTML(c)}</p>${rev ? `<div class="ans">${prefs.front === 'pic' ? picHTML(c) : ''}${c.note ? `<p class="src">${esc(c.note)}</p>` : ''}${wordHTML(c, i, true)}${meanHTML(c)}${exHTML(c, i)}${prefs.pics && prefs.front !== 'pic' ? picHTML(c) : ''}${recSupported ? `<div class="foot">${recHTML(c)}<span class="tap">Record yourself and compare</span></div>` : ''}</div>` : `<div class="front">${frontHTML(c, i)}</div>`}</div>${rev ? `<div class="judge"><button class="again" data-act="again">Again</button><button class="got" data-act="got">Got it</button></div>` : '<div class="judge one"><button class="got" data-act="flip">Show answer</button></div>'}`;
   }
 
   const GRADES = [['Again', AGAIN, 'again'], ['Hard', HARD, 'hard'], ['Good', GOOD, 'got'], ['Easy', EASY, 'easy']];
@@ -383,7 +385,7 @@ ${cv ? flashShell() : `<main class="wrap list">
     const st = stateOf(c);
     const tag = !st ? '<span class="stag new">New</span>' : st.ivl < 1 ? '<span class="stag">Learning</span>' : '';
     const waits = preview(st);
-    stage.innerHTML = `<div class="flash${rev ? ' rev' : ''}" id="flash"${rev ? '' : ' tabindex="0" role="button" aria-label="Show the answer"'}><div class="fhead"><p class="ftop">${fromHTML(c)}</p>${tag}</div>${rev ? `<div class="ans">${prefs.front === 'pic' ? picHTML(c) : ''}${c.note ? `<p class="src">${esc(c.note)}</p>` : ''}${wordHTML(c, i, true)}${exHTML(c, i)}${prefs.pics && prefs.front !== 'pic' ? picHTML(c) : ''}${recSupported ? `<div class="foot">${recHTML(c)}<span class="tap">Record yourself and compare</span></div>` : ''}</div>` : `<div class="front">${frontHTML(c, i)}</div>`}</div>${rev
+    stage.innerHTML = `<div class="flash${rev ? ' rev' : ''}" id="flash"${rev ? '' : ' tabindex="0" role="button" aria-label="Show the answer"'}><div class="fhead"><p class="ftop">${fromHTML(c)}</p>${tag}</div>${rev ? `<div class="ans">${prefs.front === 'pic' ? picHTML(c) : ''}${c.note ? `<p class="src">${esc(c.note)}</p>` : ''}${wordHTML(c, i, true)}${meanHTML(c)}${exHTML(c, i)}${prefs.pics && prefs.front !== 'pic' ? picHTML(c) : ''}${recSupported ? `<div class="foot">${recHTML(c)}<span class="tap">Record yourself and compare</span></div>` : ''}</div>` : `<div class="front">${frontHTML(c, i)}</div>`}</div>${rev
       ? `<div class="judge four">${GRADES.map(([name, g, cls], k) => `<button class="${cls}" data-grade="${g}" aria-label="${name}, see it again in ${waits[k]}"><b>${name}</b><small>${waits[k]}</small></button>`).join('')}</div>`
       : '<div class="judge one"><button class="got" data-act="flip">Show answer</button></div>'}`;
   }

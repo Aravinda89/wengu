@@ -38,6 +38,17 @@ describe('parseCard', () => {
   it('reads notes', () => {
     expect(parseCard('你好 | hello | note: from chapter 2').card.note).toBe('from chapter 2');
   });
+  // The Chinese in lit: and deep: must not be taken for an example sentence.
+  it("reads an idiom's literal and deeper meanings, and writes them back", () => {
+    const line = '对牛弹琴 | duì niú tán qín | talking to a brick wall | lit: 对 duì to · 牛 niú cow → “playing the zither to a cow” | deep: Said of someone who won\'t understand, often as 简直是对牛弹琴. | 跟他讲道理，简直是对牛弹琴。 | Reasoning with him is like talking to a wall.';
+    const { card } = parseCard(line);
+    expect(card.lit).toBe('对 duì to · 牛 niú cow → “playing the zither to a cow”');
+    expect(card.deep).toBe("Said of someone who won't understand, often as 简直是对牛弹琴.");
+    expect(card.ex.zh).toBe('跟他讲道理，简直是对牛弹琴。');
+    const deck = normalizeDeck({ id: 'x', title: 'x', topics: [{ name: 'Idioms', cards: [card] }] });
+    expect(deck.topics[0].cards[0]).toMatchObject({ lit: card.lit, deep: card.deep });
+    expect(parseText(topicsToText(deck.topics)).topics[0].cards[0]).toEqual(deck.topics[0].cards[0]);
+  });
   it('rejects a line without Chinese', () => {
     expect(parseCard('hello, world').error).toBeTruthy();
   });

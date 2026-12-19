@@ -9,6 +9,9 @@
 // pic: is an emoji, or a picture file (pics/<deck>/<name>.jpg) with its
 // credit: author · licence · link, as the free licences ask.
 //
+// An idiom can also have lit: its literal meaning, character by character, and
+// deep: its deeper meaning (the image or story behind it, and how it is used).
+//
 // Fields may be split with | or a tab, or simply with commas. Each field is
 // recognised by what it contains (Chinese, pinyin or English), so pinyin and
 // the example sentence are optional and their order is forgiving.
@@ -33,6 +36,7 @@ export function normalizeDeck(d = {}) {
 
 function normalizeCard(c) {
   const card = { zh: str(c.zh), py: str(c.py), en: str(c.en) };
+  for (const k of ['lit', 'deep']) if (str(c[k])) card[k] = str(c[k]);
   if (c.ex && str(c.ex.zh)) card.ex = { zh: str(c.ex.zh), py: str(c.ex.py), en: str(c.ex.en) };
   // A second example sentence, only alongside a first.
   if (card.ex && c.ex2 && str(c.ex2.zh)) card.ex2 = { zh: str(c.ex2.zh), py: str(c.ex2.py), en: str(c.ex2.en) };
@@ -83,6 +87,8 @@ export function parseCard(line) {
   let target = card;
   for (const f of splitFields(line)) {
     if (/^note:/i.test(f)) { card.note = f.replace(/^note:\s*/i, ''); continue; }
+    const label = /^(lit|deep):\s*/i.exec(f);
+    if (label) { card[label[1].toLowerCase()] = f.slice(label[0].length); continue; }
     if (/^pic:/i.test(f)) {
       const p = f.replace(/^pic:\s*/i, '');
       if (!cleanPic(p)) return { error: 'A picture here must be an emoji, like pic: 🍲' };
@@ -134,6 +140,8 @@ export function topicsToText(topics = []) {
     if (t.hint) lines.push(`> ${t.hint}`);
     for (const c of t.cards) {
       const f = [c.zh, c.py, c.en];
+      if (c.lit) f.push(`lit: ${c.lit}`);
+      if (c.deep) f.push(`deep: ${c.deep}`);
       if (c.ex) f.push(c.ex.zh, c.ex.py, c.ex.en);
       if (c.ex && c.ex2) f.push(c.ex2.zh, c.ex2.py, c.ex2.en);
       if (c.note) f.push(`note: ${c.note}`);

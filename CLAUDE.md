@@ -38,14 +38,15 @@ A personal Chinese flashcard site. The user learns from any source in Chinese (a
   ]
 }
 ```
-- Only `id`, `title` and each card's `zh` are required. `ex`, `note`, `pic` and `credit` are optional.
+- Only `id`, `title` and each card's `zh` are required. `ex`, `ex2` (a second sentence), `lit`, `deep`, `note`, `pic` and `credit` are optional.
+- Idiom cards (`decks/idioms.json`) also have `lit`, the literal meaning character by character, with each character's pinyin as said in the idiom (`"对 duì to · 牛 niú cow · 弹 tán play (strings) · 琴 qín zither → “playing the zither to a cow”"`), and `deep`, the deeper meaning: the picture or old story behind it, and how and when it is used. Cards show both under the meaning, labelled Literally and Deeper meaning (`meanHTML` in `src/views/deck.js`); the text format writes them as `lit:` and `deep:` fields.
 - `pic` is an emoji (`"🍲"`) or a picture file in `public/pics/<deck>/` (served at `pics/<deck>/…`). A file picture needs `credit`: `author · licence · source page link`. The card shows it in small print, with the link.
 - Keep a card's `zh` unique within a deck: progress, the review schedule and recordings are keyed by it.
 
 ## Adding a deck for the user ("through me")
 When the user gives a subject and a list of words:
 1. Write `decks/<id>.json` in the format above. Use a short kebab-case id from the English title.
-2. Give every card pinyin with tone marks (words joined, e.g. `zhǔchú`; four-character words as two pairs, e.g. `dàtáng jīnglǐ`), a short plain English meaning, and an example sentence with its pinyin and translation where it helps. Use full-width Chinese punctuation (，。？！) in Chinese text.
+2. Give every card pinyin with tone marks (words joined, e.g. `zhǔchú`; four-character words as two pairs, e.g. `dàtáng jīnglǐ`, but idioms one syllable per character, e.g. `qī shàng bā xià`, to match their Literally line), a short plain English meaning, and an example sentence with its pinyin and translation where it helps. Use full-width Chinese punctuation (，。？！) in Chinese text.
 3. Write example sentences for practice. Never present invented lines as quotes from the source; real quotes get a `note` saying where they are from (a chapter, an episode, a scene).
 4. Pictures, if the user wants them: free-licence only (CC0, public domain, CC BY, CC BY-SA, CC BY-NC(-SA); never NoDerivatives, never photos from Google Images or stock sites). Search Wikimedia Commons (also by the Chinese word, which can find the exact dish) and Openverse, look at the candidates, and pick ones that show the meaning; for abstract words, a picture of the example sentence's scene or a clear metaphor works (蒸蒸日上 → sunrise). Prefer historical or neutral photos for war words, never graphic ones. Shrink to at most 720 px wide, about 50–80 KB, 4:3 crop for tall pictures, into `public/pics/<id>/<english-slug>.jpg`, and set `credit`.
 5. Set `added` to today's date, then run `npm test` (it checks every picture file exists) and commit.

@@ -183,6 +183,7 @@ export function editorView(id) {
         <li><b>Separators:</b> commas work for short cards. Use <code>|</code> when a meaning has a comma in it.</li>
         <li><b>Topics:</b> a line starting with <code>#</code> starts a topic (<code># Food</code>), and <code>&gt;</code> adds a note under it.</li>
         <li><b>Notes:</b> <code>note: from chapter 2</code> adds a small note to a card, such as where you met the word.</li>
+        <li><b>Idioms:</b> <code>lit: 对 duì to · 牛 niú cow …</code> adds the literal meaning, and <code>deep: …</code> the deeper meaning.</li>
         <li><b>Pictures:</b> <code>pic: 🍲</code> gives a card an emoji. For a photo, save the deck, then tap the picture button on the card in the word list to search free pictures or take your own.</li>
       </ul>
     </details>

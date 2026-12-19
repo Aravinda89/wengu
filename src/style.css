@@ -104,6 +104,8 @@ h2 { font-size: 21px; line-height: 1.25; margin: 26px 0 4px; color: var(--ink); 
 .ex .row + .row { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
 .zh { font-size: 19px; line-height: 1.5; }
 .src { font-size: 13px; color: var(--mut); }
+.mean { display: grid; gap: 8px; font-size: 15px; line-height: 1.5; }
+.mean b { display: block; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--redi); }
 .foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: auto; }
 .mark { min-height: 42px; padding: 0 14px 0 12px; border-radius: 999px; background: transparent; border: 1.5px solid var(--line); color: var(--ink); font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
 .mark svg { color: var(--mut); opacity: .6; }
